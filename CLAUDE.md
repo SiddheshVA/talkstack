@@ -12,15 +12,35 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - Personal dashboard: level, fluency, pronunciation, grammar, filler words, words learned, streak, interview scores
 - Personal mistake book (what the user said vs. better version)
 
-## Tech stack
-- Backend: Java 25, Spring Boot, Maven
+## Repository layout (monorepo, git root = this folder)
+- backend/   – Spring Boot API (Java 25, Maven). Its .env and .env.example live here
+- frontend/  – React + Vite + TypeScript app
+- docs/      – API.md (API reference for the frontend), DESIGN.md (design system), screenshots/
+- CLAUDE.md  – this file
+
+## Shared rules
+- Keep changes small and focused; explain what was changed
+- Secrets only via environment variables; local values in backend/.env (git-ignored, see backend/.env.example). Never hardcode or commit them. Every key uses the TALKSTACK_ prefix so it can't clash with Windows variables from other projects
+- All API routes start with /api/. docs/API.md is the contract between backend and frontend: update it (and regenerate the frontend API types) whenever an endpoint changes
+- Dates and times are Asia/Kolkata everywhere ("today", weeks start on Monday)
+- Verify with the automated tests (backend: ./mvnw test; frontend: npm run check and npm run build). Make real AI calls only to check prompt quality
+- Commit locally; push only when asked
+
+## Backend (backend/)
+
+### Commands (run from backend/)
+- `./mvnw test` – all tests (no API keys, no Neon, no Docker needed); coverage report in backend/target/site/jacoco/index.html
+- `./mvnw spring-boot:run` – run the API on http://localhost:8080 (needs backend/.env)
+- `SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run` – same plus OpenAPI at /v3/api-docs and Swagger UI at /swagger-ui.html (Authorize with a JWT)
+
+### Tech stack
+- Java 25, Spring Boot 4, Maven
 - AI: Spring AI 2.0 (OpenAI-compatible client, built on the openai-java SDK). Providers: Groq and Google Gemini (talkstack.ai.providers.*). Each task (AiTask: SCORING, GENERATION, CONVERSATION, INTERVIEW) has an ordered model chain in application.properties (talkstack.ai.chains.*, entries `provider:model[@reasoning-effort]`): scoring, generation and interview = groq openai/gpt-oss-120b -> groq qwen/qwen3.8-27b -> gemini gemini-3.5-flash; conversation = groq openai/gpt-oss-20b -> groq qwen/qwen3.8-27b@none -> gemini gemini-3.5-flash. AiChatService tries each model in order; any error, 429, timeout, empty reply or invalid JSON moves to the next. Model calls go through AiModelGateway (SpringAiModelGateway in production)
 - Database: Neon (serverless PostgreSQL), Spring Data JPA
 - Auth: Spring Security + JWT (stateless, Bearer token; TALKSTACK_JWT_SECRET is Base64, at least 256 bits)
 - Speech: Browser Web Speech API (phase 1), Azure Speech (phase 2)
-- Frontend: React (Vite) + Tailwind CSS + Recharts (separate project, to be added)
 
-## Package structure (com.talkstack.talkstack_backend)
+### Package structure (com.talkstack.talkstack_backend)
 - controller/  – REST controllers
 - service/     – business logic
 - repository/  – JPA repositories
@@ -31,15 +51,13 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - ai/          – AI clients and system prompts
 - exception/   – custom exceptions and global handler
 
-## Coding rules
+### Coding rules
 - Use constructor injection (Lombok @RequiredArgsConstructor), no field @Autowired
 - Never expose entities in API responses; always use DTOs
 - Validate request DTOs with jakarta.validation annotations
-- All API routes start with /api/
-- Secrets only via environment variables (TALKSTACK_DB_URL, TALKSTACK_DB_USERNAME, TALKSTACK_DB_PASSWORD, TALKSTACK_JWT_SECRET, TALKSTACK_GROQ_API_KEY, TALKSTACK_GEMINI_API_KEY). Never hardcode or commit them. Local values go in .env (git-ignored); every key uses the TALKSTACK_ prefix so it can't clash with Windows variables from other projects
+- Secret keys: TALKSTACK_DB_URL, TALKSTACK_DB_USERNAME, TALKSTACK_DB_PASSWORD, TALKSTACK_JWT_SECRET, TALKSTACK_GROQ_API_KEY, TALKSTACK_GEMINI_API_KEY. backend/.env is read from the working directory (backend/ or the repo root)
 - AI system prompts must restrict the AI to English learning and software engineering interview topics only
-- AI scoring responses must be requested as JSON so they can be stored. Use AiChatService.scoreForEntity for assessment/scoring (temperature 0 on both providers); use conversationForEntity for conversation turns (fast model), interviewForEntity for interview turns and chat / chatForEntity (default temperature) for generated content. Save which provider and which exact model graded a result (AiEntityReply.provider() / model())
-- Keep changes small and focused; explain what was changed
+- AI scoring responses must be requested as JSON so they can be stored. Use AiChatService.scoreForEntity for assessment/scoring (temperature 0 on both providers); use conversationForEntity for conversation turns (fast model), interviewForEntity for interview turns and chatForEntity (default temperature) for generated content. Save which provider and which exact model graded a result (AiEntityReply.provider() / model())
 - Daily words are AI-generated (5 per day per user, one AI call), based on user level and past mistakes, then saved to the words table (existing Word rows are reused case-insensitively; a user never gets the same word twice)
 - "Today" uses the app timezone (talkstack.timezone=Asia/Kolkata): inject the Clock bean and use LocalDate.now(clock), never LocalDate.now(). TimeConfig also sets the JVM default timezone to it, so Hibernate @CreationTimestamp values and clock-based times are in the same zone
 - Long AI calls run outside DB transactions; save results afterwards in one transaction that re-checks state under a row lock
@@ -49,11 +67,14 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - Spoken-practice turns (conversation, interview) share PracticeTurnSupport: one read transaction, text checks, correction overlap guard, and saving behind a conditional UPDATE. Add new turn-based features on top of it instead of copying the logic
 - Interview progress (main questions answered, follow-up or not, max 2 follow-ups in a row) is decided by the server and saved with a compare-and-set UPDATE; the AI only proposes follow-ups. MOCK interviews hide evaluations until the end
 - Free tiers: Groq gpt-oss-120b allows 8000 tokens/minute shared by interview turns and all scoring (~2000 tokens per interview turn); Gemini free tier has a daily request quota per model. Pace AI-heavy tests
-- API reference for the frontend: docs/API.md (keep it in sync when endpoints change). Swagger UI only with the dev profile: SPRING_PROFILES_ACTIVE=dev, then /swagger-ui.html (Authorize with a JWT)
-- Testing: `./mvnw test` runs everything with no API keys, no Neon and no Docker: profile "test" uses in-memory H2 (PostgreSQL mode) and FakeAiModelGateway, which returns scripted replies, invalid JSON, errors or 429s per call and records every call (model, prompt, temperature). Integration tests extend support/IntegrationTestBase (MockMvc + Spring Security, clean DB, movable clock). Use these tests to verify every change; make real AI calls only to check prompt quality. Coverage report: target/site/jacoco/index.html
+- Swagger UI only with the dev profile (application-dev.properties)
+- Testing: profile "test" uses in-memory H2 (PostgreSQL mode) and FakeAiModelGateway, which returns scripted replies, invalid JSON, errors or 429s per call and records every call (model, prompt, temperature). Integration tests extend support/IntegrationTestBase (MockMvc + Spring Security, clean DB, movable clock)
 - Database code must work on both PostgreSQL and H2: use JPQL / derived queries, no native SQL
 - Dashboard (DashboardService + DashboardQueries): no AI calls; aggregate in JPQL (day buckets with cast(x as LocalDate)), weeks start on Monday, a few queries per endpoint (guarded by a statement-count test), empty users get empty arrays / zeros / nulls
 - Each DB round trip to Neon costs ~60 ms (every query and every transaction commit). On hot paths (conversation turns): do all reads in one transaction, fetch related entities with join fetch, use getReferenceById instead of re-loading, and prefer one conditional UPDATE over lock + re-check + save
+
+## Frontend (frontend/)
+- To be added: React + Vite + TypeScript
 
 ## Current progress
 - [x] Spring Boot project created
@@ -62,11 +83,12 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - [x] Entities and database design
 - [x] JWT authentication
 - [x] Spring AI + Groq integration (Gemini fallback)
-- [x] Level detection: /api/level-test/start, /{sessionId}/submit (one AI call, structured JSON output, retried once on bad JSON), /history. First assessment is INITIAL, later ones WEEKLY
+- [x] Level detection: /api/level-test/start, /{sessionId}/submit (one AI call, structured JSON output), /history. First assessment is INITIAL, later ones WEEKLY
 - [x] Daily words: GET /api/daily-words/today, POST /{id}/practice (graded at temperature 0; any standard meaning of the word is accepted, correct = AI returned no issues), GET /history (paginated, status filter)
 - [x] Conversation practice (text): /api/conversations start, {id}/messages, {id}/end, {id}, list. Max 30 user messages per session, up to 5 non-overlapping corrections per turn; scored at temperature 0 on the strong model
 - [x] Interview practice: /api/interviews start, {id}/answers, {id}/end, {id}, list (filters role, roundType). Roles in InterviewRoles; PRACTICE and MOCK modes; 3-8 main questions
 - [x] Per-task model fallback chains; automated tests with a fake AI on H2
 - [x] Dashboard APIs: /api/dashboard summary, progress, mistakes, fluency, interviews, weak-areas (range=30d|90d|all)
 - [x] Backend wrap-up: abandoned-session job, filler words per message, Swagger UI (dev profile), docs/API.md
+- [x] Monorepo: backend/ + frontend/ with root CLAUDE.md and docs/
 - [ ] React frontend
