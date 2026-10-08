@@ -32,13 +32,16 @@ public class AiChatService {
 
     private final ChatClient groqChatClient;
     private final ChatClient groqConversationChatClient;
+    private final ChatClient groqInterviewChatClient;
     private final ChatClient geminiChatClient;
 
     public AiChatService(@Qualifier("groqChatClient") ChatClient groqChatClient,
                          @Qualifier("groqConversationChatClient") ChatClient groqConversationChatClient,
+                         @Qualifier("groqInterviewChatClient") ChatClient groqInterviewChatClient,
                          @Qualifier("geminiChatClient") ChatClient geminiChatClient) {
         this.groqChatClient = groqChatClient;
         this.groqConversationChatClient = groqConversationChatClient;
+        this.groqInterviewChatClient = groqInterviewChatClient;
         this.geminiChatClient = geminiChatClient;
     }
 
@@ -64,12 +67,21 @@ public class AiChatService {
 
     /**
      * Structured JSON output for a conversation turn. Uses Groq's faster conversation model
-     * (talkstack.ai.groq.conversation-model) with the default temperature; {@code conversation}
+     * (talkstack.ai.groq.conversation.*) with the default temperature; {@code conversation}
      * holds the previous user/assistant messages, ending with the latest user message.
      */
     public <T> AiEntityReply<T> conversationForEntity(String systemPrompt, List<Message> conversation,
                                                       Class<T> type, Predicate<T> isValid) {
         return entity(groqConversationChatClient, systemPrompt, conversation, type, isValid, null);
+    }
+
+    /**
+     * Structured JSON output for an interview turn. Uses the Groq interview model
+     * (talkstack.ai.groq.interview.*), since judging technical answers needs a stronger model than chat.
+     */
+    public <T> AiEntityReply<T> interviewForEntity(String systemPrompt, List<Message> conversation,
+                                                   Class<T> type, Predicate<T> isValid) {
+        return entity(groqInterviewChatClient, systemPrompt, conversation, type, isValid, null);
     }
 
     /**
@@ -133,7 +145,8 @@ public class AiChatService {
             throw new IllegalStateException(provider + " returned an empty reply");
         }
         log.info("AI reply from {} in {} ms{}{}", provider, System.currentTimeMillis() - start,
-                client == groqConversationChatClient ? " (conversation model)" : "",
+                client == groqConversationChatClient ? " (conversation model)"
+                        : client == groqInterviewChatClient ? " (interview model)" : "",
                 temperature == null ? "" : " (temperature " + temperature + ")");
         return new AiReply(text.trim(), provider);
     }

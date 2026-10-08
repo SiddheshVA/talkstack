@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.util.StringUtils;
 
 /**
- * Spring AI auto-configuration supports only one OpenAI-compatible provider,
- * so a ChatClient is built here for each provider (and for Groq's faster conversation model).
+ * Spring AI auto-configuration supports only one OpenAI-compatible provider, so a ChatClient is built
+ * here for each provider, plus Groq clients tuned for conversation and interview turns.
  */
 @Configuration
 @EnableConfigurationProperties(AiProperties.class)
@@ -24,15 +24,24 @@ public class AiConfig {
 
     @Bean
     public ChatClient groqConversationChatClient(AiProperties properties) {
-        AiProperties.Provider groq = properties.groq();
-        String model = StringUtils.hasText(groq.conversationModel()) ? groq.conversationModel() : groq.model();
-        return ChatClient.create(chatModel(groq, model, groq.conversationReasoningEffort()));
+        return taskClient(properties.groq(), properties.groq().conversation());
+    }
+
+    @Bean
+    public ChatClient groqInterviewChatClient(AiProperties properties) {
+        return taskClient(properties.groq(), properties.groq().interview());
     }
 
     @Bean
     public ChatClient geminiChatClient(AiProperties properties) {
         AiProperties.Provider gemini = properties.gemini();
         return ChatClient.create(chatModel(gemini, gemini.model(), null));
+    }
+
+    private ChatClient taskClient(AiProperties.Provider provider, AiProperties.TaskModel task) {
+        String model = task != null && StringUtils.hasText(task.model()) ? task.model() : provider.model();
+        String reasoningEffort = task == null ? null : task.reasoningEffort();
+        return ChatClient.create(chatModel(provider, model, reasoningEffort));
     }
 
     private OpenAiChatModel chatModel(AiProperties.Provider provider, String model, String reasoningEffort) {

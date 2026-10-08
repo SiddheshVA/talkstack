@@ -2,6 +2,8 @@ package com.talkstack.talkstack_backend.entity;
 
 import com.talkstack.talkstack_backend.entity.converter.StringListJsonConverter;
 import com.talkstack.talkstack_backend.entity.enums.AiProvider;
+import com.talkstack.talkstack_backend.entity.enums.InterviewDifficulty;
+import com.talkstack.talkstack_backend.entity.enums.InterviewMode;
 import com.talkstack.talkstack_backend.entity.enums.RoundType;
 import com.talkstack.talkstack_backend.entity.enums.SessionMode;
 import jakarta.persistence.*;
@@ -81,4 +83,36 @@ public class PracticeSession {
     // Which LLM scored the session; null if it was not scored
     @Enumerated(EnumType.STRING)
     private AiProvider scoringProvider;
+
+    // ---- interview sessions only ----
+
+    @Enumerated(EnumType.STRING)
+    private InterviewDifficulty interviewDifficulty;
+
+    @Enumerated(EnumType.STRING)
+    private InterviewMode interviewMode;
+
+    // Number of main questions (follow-ups do not count)
+    private Integer questionCount;
+
+    @Column(columnDefinition = "TEXT")
+    private String projectContext;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "integer not null default 0")
+    private int mainQuestionsAnswered = 0;
+
+    // Whether the question waiting for an answer is a follow-up
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean lastQuestionFollowUp = false;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "integer not null default 0")
+    private int followUpsInRow = 0;
+
+    // Top improvement tips from the final scoring, stored as a JSON array in a TEXT column
+    @Convert(converter = StringListJsonConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private List<String> improvementTips;
 }

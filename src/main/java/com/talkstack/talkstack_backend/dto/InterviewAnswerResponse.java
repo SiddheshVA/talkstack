@@ -1,0 +1,24 @@
+package com.talkstack.talkstack_backend.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.util.List;
+
+/**
+ * Response to an interview answer. In MOCK mode only the next question and progress are returned;
+ * evaluation, corrections and spoken-English checks stay hidden (null) until the interview ends.
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record InterviewAnswerResponse(
+        String nextQuestion,
+        @JsonProperty("isFollowUp") boolean isFollowUp,
+        boolean interviewComplete,
+        int mainQuestionsAnswered,
+        int questionCount,
+        AnswerEvaluation evaluation,
+        List<CorrectionItem> corrections,
+        List<String> fillerWords,
+        List<String> dailyWordsUsed
+) {
+}

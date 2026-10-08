@@ -10,18 +10,28 @@ public record AiProperties(
         Provider gemini
 ) {
     /**
-     * @param model                        strong model used for assessment, scoring and generation
-     * @param conversationModel            faster model for conversation turns (optional, defaults to model)
-     * @param conversationReasoningEffort  reasoning effort for the conversation model (optional, provider default if blank)
+     * @param model        strong model used for assessment, scoring and generation
+     * @param conversation optional model settings for conversation turns (fast)
+     * @param interview    optional model settings for interview turns (stronger technical judgement)
      */
     public record Provider(
             String baseUrl,
             String apiKey,
             String model,
-            String conversationModel,
-            String conversationReasoningEffort,
             Duration timeout,
-            int maxRetries
+            int maxRetries,
+            TaskModel conversation,
+            TaskModel interview
+    ) {
+    }
+
+    /**
+     * @param model           model for this task; blank uses the provider's main model
+     * @param reasoningEffort low / medium / high; blank uses the provider default
+     */
+    public record TaskModel(
+            String model,
+            String reasoningEffort
     ) {
     }
 }

@@ -34,6 +34,23 @@ public class SessionMessage {
     // Seconds the user spoke for this message (voice input only), used for words per minute
     private Integer speakingSeconds;
 
+    // ---- interview messages only ----
+
+    // On AI messages: whether this question is a follow-up (null for greetings and closing remarks)
+    private Boolean followUp;
+
+    // On USER messages: evaluation of the answer (0-10)
+    private Integer contentScore;
+
+    @Column(columnDefinition = "TEXT")
+    private String contentFeedback;
+
+    @Column(columnDefinition = "TEXT")
+    private String communicationFeedback;
+
+    @Column(columnDefinition = "TEXT")
+    private String improvedAnswer;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

@@ -6,6 +6,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,7 +14,8 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
-public interface PracticeSessionRepository extends JpaRepository<PracticeSession, Long> {
+public interface PracticeSessionRepository extends JpaRepository<PracticeSession, Long>,
+        JpaSpecificationExecutor<PracticeSession> {
 
     Optional<PracticeSession> findByIdAndUserId(Long id, Long userId);
 
@@ -39,4 +41,24 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
             + "and s.endedAt is null and s.userMessageCount < :maxMessages")
     int incrementUserMessageCountIfActive(@Param("id") Long id, @Param("userId") Long userId,
                                           @Param("mode") SessionMode mode, @Param("maxMessages") int maxMessages);
+
+    /**
+     * Records an interview answer as a compare-and-set: it only applies if the session is still active,
+     * under the message limit and still in the state the answer was evaluated against (same main-question
+     * count and pending-question type). Returns 0 otherwise, e.g. when another answer was saved first.
+     */
+    @Modifying
+    @Query("update PracticeSession s set s.userMessageCount = s.userMessageCount + 1, "
+            + "s.mainQuestionsAnswered = :newMainAnswered, s.lastQuestionFollowUp = :nextIsFollowUp, "
+            + "s.followUpsInRow = :followUpsInRow "
+            + "where s.id = :id and s.user.id = :userId and s.mode = :mode and s.endedAt is null "
+            + "and s.userMessageCount < :maxMessages and s.mainQuestionsAnswered = :expectedMainAnswered "
+            + "and s.lastQuestionFollowUp = :expectedPendingFollowUp")
+    int recordInterviewAnswer(@Param("id") Long id, @Param("userId") Long userId, @Param("mode") SessionMode mode,
+                              @Param("maxMessages") int maxMessages,
+                              @Param("expectedMainAnswered") int expectedMainAnswered,
+                              @Param("expectedPendingFollowUp") boolean expectedPendingFollowUp,
+                              @Param("newMainAnswered") int newMainAnswered,
+                              @Param("nextIsFollowUp") boolean nextIsFollowUp,
+                              @Param("followUpsInRow") int followUpsInRow);
 }
