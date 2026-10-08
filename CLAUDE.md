@@ -41,15 +41,16 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - AI scoring responses must be requested as JSON so they can be stored. Use AiChatService.scoreForEntity for assessment/scoring (temperature 0 on both providers); use conversationForEntity for conversation turns (fast model), interviewForEntity for interview turns and chat / chatForEntity (default temperature) for generated content. Save which provider and which exact model graded a result (AiEntityReply.provider() / model())
 - Keep changes small and focused; explain what was changed
 - Daily words are AI-generated (5 per day per user, one AI call), based on user level and past mistakes, then saved to the words table (existing Word rows are reused case-insensitively; a user never gets the same word twice)
-- "Today" uses the app timezone (talkstack.timezone=Asia/Kolkata): inject the Clock bean and use LocalDate.now(clock), never LocalDate.now()
+- "Today" uses the app timezone (talkstack.timezone=Asia/Kolkata): inject the Clock bean and use LocalDate.now(clock), never LocalDate.now(). TimeConfig also sets the JVM default timezone to it, so Hibernate @CreationTimestamp values and clock-based times are in the same zone
 - Long AI calls run outside DB transactions; save results afterwards in one transaction that re-checks state under a row lock
-- Streak: call StreakService.recordActivity(user) inside the save transaction of every practice activity (level test submit, daily word LEARNED, conversation end with at least 1 message)
+- Streak: StreakService also maintains longestStreak; the dashboard shows the streak as 0 when lastActiveDate is before yesterday. Call StreakService.recordActivity(user) inside the save transaction of every practice activity (level test submit, daily word LEARNED, conversation end with at least 1 message)
 - Filler words and daily word usage are detected server-side (TextAnalysis), not by the AI
 - Spoken-practice turns (conversation, interview) share PracticeTurnSupport: one read transaction, text checks, correction overlap guard, and saving behind a conditional UPDATE. Add new turn-based features on top of it instead of copying the logic
 - Interview progress (main questions answered, follow-up or not, max 2 follow-ups in a row) is decided by the server and saved with a compare-and-set UPDATE; the AI only proposes follow-ups. MOCK interviews hide evaluations until the end
 - Free tiers: Groq gpt-oss-120b allows 8000 tokens/minute shared by interview turns and all scoring (~2000 tokens per interview turn); Gemini free tier has a daily request quota per model. Pace AI-heavy tests
 - Testing: `./mvnw test` runs everything with no API keys, no Neon and no Docker: profile "test" uses in-memory H2 (PostgreSQL mode) and FakeAiModelGateway, which returns scripted replies, invalid JSON, errors or 429s per call and records every call (model, prompt, temperature). Integration tests extend support/IntegrationTestBase (MockMvc + Spring Security, clean DB, movable clock). Use these tests to verify every change; make real AI calls only to check prompt quality. Coverage report: target/site/jacoco/index.html
 - Database code must work on both PostgreSQL and H2: use JPQL / derived queries, no native SQL
+- Dashboard (DashboardService + DashboardQueries): no AI calls; aggregate in JPQL (day buckets with cast(x as LocalDate)), weeks start on Monday, a few queries per endpoint (guarded by a statement-count test), empty users get empty arrays / zeros / nulls
 - Each DB round trip to Neon costs ~60 ms (every query and every transaction commit). On hot paths (conversation turns): do all reads in one transaction, fetch related entities with join fetch, use getReferenceById instead of re-loading, and prefer one conditional UPDATE over lock + re-check + save
 
 ## Current progress
@@ -63,6 +64,6 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - [x] Daily words: GET /api/daily-words/today, POST /{id}/practice (graded at temperature 0; any standard meaning of the word is accepted, correct = AI returned no issues), GET /history (paginated, status filter)
 - [x] Conversation practice (text): /api/conversations start, {id}/messages, {id}/end, {id}, list. Max 30 user messages per session, up to 5 non-overlapping corrections per turn; scored at temperature 0 on the strong model
 - [x] Interview practice: /api/interviews start, {id}/answers, {id}/end, {id}, list (filters role, roundType). Roles in InterviewRoles; PRACTICE and MOCK modes; 3-8 main questions
-- [x] Per-task model fallback chains; automated tests with a fake AI on H2 (71 tests, ~95% line coverage)
-- [ ] Dashboard APIs
+- [x] Per-task model fallback chains; automated tests with a fake AI on H2
+- [x] Dashboard APIs: /api/dashboard summary, progress, mistakes, fluency, interviews, weak-areas (range=30d|90d|all)
 - [ ] React frontend

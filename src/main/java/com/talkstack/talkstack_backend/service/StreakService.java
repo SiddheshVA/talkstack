@@ -26,5 +26,6 @@ public class StreakService {
         boolean continuesStreak = today.minusDays(1).equals(lastActive);
         user.setCurrentStreak(continuesStreak ? user.getCurrentStreak() + 1 : 1);
         user.setLastActiveDate(today);
+        user.setLongestStreak(Math.max(user.getLongestStreak(), user.getCurrentStreak()));
     }
 }

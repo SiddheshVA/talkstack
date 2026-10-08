@@ -51,6 +51,31 @@ class StreakServiceTest {
         assertThat(user.getLastActiveDate()).isEqualTo(TODAY);
     }
 
+    @Test
+    void longestStreakGrowsWithTheCurrentStreak() {
+        User user = user(4, TODAY.minusDays(1));
+        user.setLongestStreak(4);
+        streakService.recordActivity(user);
+        assertThat(user.getCurrentStreak()).isEqualTo(5);
+        assertThat(user.getLongestStreak()).isEqualTo(5);
+    }
+
+    @Test
+    void longestStreakIsKeptWhenTheStreakResets() {
+        User user = user(5, TODAY.minusDays(3));
+        user.setLongestStreak(9);
+        streakService.recordActivity(user);
+        assertThat(user.getCurrentStreak()).isEqualTo(1);
+        assertThat(user.getLongestStreak()).isEqualTo(9);
+    }
+
+    @Test
+    void longestStreakCatchesUpForRowsCreatedBeforeTheColumnExisted() {
+        User user = user(6, TODAY.minusDays(1)); // longestStreak defaulted to 0
+        streakService.recordActivity(user);
+        assertThat(user.getLongestStreak()).isEqualTo(7);
+    }
+
     private static User user(int streak, LocalDate lastActive) {
         return User.builder().currentStreak(streak).lastActiveDate(lastActive).build();
     }

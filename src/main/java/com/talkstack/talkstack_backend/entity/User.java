@@ -39,6 +39,11 @@ public class User {
     @Column(nullable = false)
     private int currentStreak = 0;
 
+    // Best streak ever, maintained by StreakService. The DB default fills existing rows when the column is added
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "integer not null default 0")
+    private int longestStreak = 0;
+
     private LocalDate lastActiveDate;
 
     @CreationTimestamp
