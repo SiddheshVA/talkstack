@@ -12,6 +12,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface PracticeSessionRepository extends JpaRepository<PracticeSession, Long>,
@@ -25,6 +27,25 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
     Optional<PracticeSession> findByIdAndUserIdForUpdate(@Param("id") Long id, @Param("userId") Long userId);
 
     Page<PracticeSession> findByUserIdAndMode(Long userId, SessionMode mode, Pageable pageable);
+
+    /**
+     * Active sessions of the given modes whose last message (or start, if none) is before {@code cutoff}:
+     * id, user id, mode, last activity. Oldest first.
+     */
+    @Query("""
+            select s.id, s.user.id, s.mode,
+                   coalesce((select max(m.createdAt) from SessionMessage m where m.session = s), s.startedAt)
+            from PracticeSession s
+            where s.endedAt is null and s.mode in :modes
+              and coalesce((select max(m2.createdAt) from SessionMessage m2 where m2.session = s), s.startedAt) < :cutoff
+            order by s.startedAt asc, s.id asc""")
+    List<Object[]> findInactive(@Param("modes") List<SessionMode> modes, @Param("cutoff") LocalDateTime cutoff, Pageable pageable);
+
+    /** Closes level tests that were started before {@code cutoff} and never submitted. */
+    @Modifying(clearAutomatically = true)
+    @Query("update PracticeSession s set s.endedAt = :now, s.durationSeconds = 0, s.autoClosed = true "
+            + "where s.mode = :mode and s.endedAt is null and s.startedAt < :cutoff")
+    int closeStaleSessions(@Param("mode") SessionMode mode, @Param("cutoff") LocalDateTime cutoff, @Param("now") LocalDateTime now);
 
     // Session and its user in one query, scoped to the authenticated user's email
     @Query("select s from PracticeSession s join fetch s.user u where s.id = :id and u.email = :email")

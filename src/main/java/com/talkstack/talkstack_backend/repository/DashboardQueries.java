@@ -14,7 +14,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Read-only aggregation queries for the dashboard. JPQL only (PostgreSQL and H2), grouped in the database
+ * Read-only aggregation queries for the dashboard. Session counts leave out sessions the abandoned-session job
+ * closed without scores (no user messages, or level tests never submitted).
+ * JPQL only (PostgreSQL and H2), grouped in the database
  * where practical; days are bucketed with cast(... as LocalDate). Every query is scoped to one user.
  * A null {@code from} means all time.
  */
@@ -37,7 +39,7 @@ public class DashboardQueries {
                                coalesce(sum(case when s.endedAt >= :todayStart then coalesce(s.durationSeconds, 0) else 0 end), 0),
                                coalesce(sum(case when s.mode = :interview and s.mainQuestionsAnswered >= s.questionCount then 1 else 0 end), 0)
                         from PracticeSession s
-                        where s.user.id = :userId and s.endedAt is not null
+                        where s.user.id = :userId and s.endedAt is not null and (s.autoClosed = false or s.fluencyScore is not null)
                         group by s.mode""", Object[].class)
                 .setParameter("userId", userId)
                 .setParameter("weekStart", weekStart)
@@ -161,7 +163,7 @@ public class DashboardQueries {
     public List<Object[]> finishedSessionsByDay(Long userId, LocalDate from) {
         return withFrom(entityManager.createQuery("""
                         select cast(s.endedAt as LocalDate), count(s) from PracticeSession s
-                        where s.user.id = :userId and s.endedAt is not null""" + since("s.endedAt", from) + """
+                        where s.user.id = :userId and s.endedAt is not null and (s.autoClosed = false or s.fluencyScore is not null)""" + since("s.endedAt", from) + """
                         group by cast(s.endedAt as LocalDate)""", Object[].class), from)
                 .setParameter("userId", userId)
                 .getResultList();
@@ -183,16 +185,33 @@ public class DashboardQueries {
                 .getResultList();
     }
 
-    /** date, text, speakingSeconds of the user's conversation / interview messages (filler words are counted in Java). */
-    public List<Object[]> spokenUserMessages(Long userId, LocalDate from) {
+    /** Per day, voice answers only: filler words and speaking seconds (from the per-message filler counts). */
+    public List<Object[]> voiceFillersByDay(Long userId, LocalDate from) {
         return withFrom(entityManager.createQuery("""
-                        select cast(m.createdAt as LocalDate), m.text, m.speakingSeconds from SessionMessage m
-                        where m.session.user.id = :userId and m.sender = :sender and m.session.mode in :modes"""
-                        + since("m.createdAt", from), Object[].class), from)
+                        select cast(m.createdAt as LocalDate), sum(m.fillerWordCount), sum(m.speakingSeconds)
+                        from SessionMessage m
+                        where m.session.user.id = :userId and m.sender = :sender and m.session.mode in :modes
+                          and m.speakingSeconds is not null and m.fillerWordCount is not null""" + since("m.createdAt", from) + """
+                        group by cast(m.createdAt as LocalDate)
+                        order by cast(m.createdAt as LocalDate)""", Object[].class), from)
                 .setParameter("userId", userId)
                 .setParameter("sender", MessageSender.USER)
                 .setParameter("modes", SPOKEN_MODES)
                 .getResultList();
+    }
+
+    /** The stored filler word lists of the user's conversation / interview messages that have any. */
+    public List<List<String>> fillerWordLists(Long userId, LocalDate from) {
+        @SuppressWarnings("unchecked")
+        List<List<String>> lists = (List<List<String>>) (List<?>) withFrom(entityManager.createQuery("""
+                        select m.fillerWords from SessionMessage m
+                        where m.session.user.id = :userId and m.sender = :sender and m.session.mode in :modes
+                          and m.fillerWordCount > 0""" + since("m.createdAt", from), List.class), from)
+                .setParameter("userId", userId)
+                .setParameter("sender", MessageSender.USER)
+                .setParameter("modes", SPOKEN_MODES)
+                .getResultList();
+        return lists;
     }
 
     // ---- interviews and weak areas ----
@@ -215,7 +234,7 @@ public class DashboardQueries {
     public List<PracticeSession> recentFinishedInterviews(Long userId, int limit) {
         return entityManager.createQuery("""
                         select s from PracticeSession s
-                        where s.user.id = :userId and s.mode = :interview and s.endedAt is not null
+                        where s.user.id = :userId and s.mode = :interview and s.endedAt is not null and (s.autoClosed = false or s.fluencyScore is not null)
                         order by s.endedAt desc, s.id desc""", PracticeSession.class)
                 .setParameter("userId", userId)
                 .setParameter("interview", SessionMode.INTERVIEW)

@@ -136,8 +136,16 @@ public class ConversationService {
     }
 
     public ConversationEndResponse end(String email, Long sessionId) {
-        User user = turns.findUser(email);
-        PracticeSession session = turns.findSession(sessionId, user.getId(), SessionMode.CONVERSATION, false, NOT_FOUND);
+        return finish(sessionId, turns.findUser(email).getId(), LocalDateTime.now(clock), false);
+    }
+
+    /**
+     * Ends a conversation, scoring it if it has user messages. Used by the end endpoint (endedAt = now) and by the
+     * abandoned-session job (endedAt = time of the last message, autoClosed = true). The streak counts the date
+     * of endedAt.
+     */
+    public ConversationEndResponse finish(Long sessionId, Long userId, LocalDateTime endedAt, boolean autoClosed) {
+        PracticeSession session = turns.findSession(sessionId, userId, SessionMode.CONVERSATION, false, NOT_FOUND);
         turns.ensureActive(session, ENDED);
         List<SessionMessage> userMessages =
                 sessionMessageRepository.findBySessionIdAndSenderOrderByIdAsc(sessionId, MessageSender.USER);
@@ -145,9 +153,10 @@ public class ConversationService {
         if (userMessages.isEmpty()) {
             // Nothing to score: just close the session
             return transactionTemplate.execute(status -> {
-                PracticeSession locked = turns.findSession(sessionId, user.getId(), SessionMode.CONVERSATION, true, NOT_FOUND);
+                PracticeSession locked = turns.findSession(sessionId, userId, SessionMode.CONVERSATION, true, NOT_FOUND);
                 turns.ensureActive(locked, ENDED);
-                turns.close(locked);
+                locked.setAutoClosed(autoClosed);
+                turns.close(locked, endedAt);
                 return new ConversationEndResponse(ConversationSummaryResponse.from(locked, 0),
                         locked.getUser().getCurrentStreak());
             });
@@ -162,7 +171,7 @@ public class ConversationService {
         log.info("Conversation {} scored by {}", sessionId, scored.model());
 
         return transactionTemplate.execute(status -> {
-            PracticeSession locked = turns.findSession(sessionId, user.getId(), SessionMode.CONVERSATION, true, NOT_FOUND);
+            PracticeSession locked = turns.findSession(sessionId, userId, SessionMode.CONVERSATION, true, NOT_FOUND);
             turns.ensureActive(locked, ENDED);
 
             locked.setFluencyScore(score.fluencyScore());
@@ -175,10 +184,11 @@ public class ConversationService {
             locked.setScoringModel(scored.model());
             locked.setFillerWordCount(turns.fillerWordCount(userMessages));
             locked.setWordsPerMinute(turns.wordsPerMinute(userMessages));
-            turns.close(locked);
+            locked.setAutoClosed(autoClosed);
+            turns.close(locked, endedAt);
 
             User lockedUser = locked.getUser();
-            streakService.recordActivity(lockedUser);
+            streakService.recordActivity(lockedUser, endedAt.toLocalDate());
             return new ConversationEndResponse(ConversationSummaryResponse.from(locked, userMessages.size()),
                     lockedUser.getCurrentStreak());
         });

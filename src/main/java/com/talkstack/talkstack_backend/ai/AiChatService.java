@@ -31,11 +31,6 @@ public class AiChatService {
     private final AiModelGateway gateway;
     private final AiModelChains chains;
 
-    /** Free-form text on the generation chain, default temperature. */
-    public AiReply chat(String systemPrompt, String userMessage) {
-        return run(AiTask.GENERATION, systemPrompt, List.of(new UserMessage(userMessage)), null, text -> text);
-    }
-
     /** Structured JSON output for assessment and scoring: the scoring chain at temperature 0. */
     public <T> AiEntityReply<T> scoreForEntity(String systemPrompt, String userMessage,
                                                Class<T> type, Predicate<T> isValid) {

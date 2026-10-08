@@ -231,7 +231,8 @@ public class LevelTestService {
                 .session(session)
                 .sender(sender)
                 .text(text)
-                .build();
+                .build()
+                .withFillerWords();
     }
 
     private User findUser(String email) {

@@ -123,11 +123,12 @@ class AiChatServiceTest extends IntegrationTestBase {
     }
 
     @Test
-    void plainChatUsesTheGenerationChain() {
-        ai.text("Hello there.");
-        AiReply reply = aiChatService.chat("system", "hi");
-        assertThat(reply.text()).isEqualTo("Hello there.");
+    void generationUsesTheGenerationChain() {
+        ai.json(VALID);
+        AiEntityReply<ConversationTurnResult> reply = aiChatService.chatForEntity("system", "user",
+                ConversationTurnResult.class, ConversationTurnResult::isComplete);
         assertThat(reply.model()).isEqualTo("openai/gpt-oss-120b");
+        assertThat(ai.lastCall().temperature()).isNull();
     }
 
     @Test

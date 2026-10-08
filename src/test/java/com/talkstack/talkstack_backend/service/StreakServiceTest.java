@@ -76,6 +76,15 @@ class StreakServiceTest {
         assertThat(user.getLongestStreak()).isEqualTo(7);
     }
 
+    @Test
+    void activityOnAnEarlierDayThanLastActiveChangesNothing() {
+        User user = user(4, TODAY);
+        user.setLongestStreak(4);
+        streakService.recordActivity(user, TODAY.minusDays(1)); // e.g. an abandoned session closed later
+        assertThat(user.getCurrentStreak()).isEqualTo(4);
+        assertThat(user.getLastActiveDate()).isEqualTo(TODAY);
+    }
+
     private static User user(int streak, LocalDate lastActive) {
         return User.builder().currentStreak(streak).lastActiveDate(lastActive).build();
     }

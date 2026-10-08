@@ -4,6 +4,7 @@ import com.talkstack.talkstack_backend.dto.AuthResponse;
 import com.talkstack.talkstack_backend.dto.LoginRequest;
 import com.talkstack.talkstack_backend.dto.RegisterRequest;
 import com.talkstack.talkstack_backend.service.AuthService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@SecurityRequirements // public: no JWT needed (overrides the global requirement in OpenApiConfig)
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {

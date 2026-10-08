@@ -113,6 +113,11 @@ class ConversationIntegrationTest extends IntegrationTestBase {
 
         assertThat(messages.findBySessionIdOrderByIdAsc(id)).extracting(m -> m.getSender())
                 .containsExactly(MessageSender.AI, MessageSender.USER, MessageSender.AI);
+        // Filler words are stored on the user message
+        var saved = messages.findBySessionIdAndSenderOrderByIdAsc(id, MessageSender.USER).getFirst();
+        assertThat(saved.getFillerWordCount()).isEqualTo(2);
+        assertThat(saved.getFillerWords()).containsExactly("um", "basically");
+        assertThat(messages.findBySessionIdOrderByIdAsc(id).getFirst().getFillerWordCount()).isNull(); // AI message
         assertThat(mistakes.findBySessionIdOrderByIdAsc(id)).hasSize(1);
         // Only a LEARNED word used later counts
         assertThat(dailyWords.findById(learned.getId()).orElseThrow().getTimesUsedLater()).isEqualTo(1);

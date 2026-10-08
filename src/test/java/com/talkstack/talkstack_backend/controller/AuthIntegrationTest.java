@@ -61,7 +61,10 @@ class AuthIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.email").value(user.email()))
                 .andExpect(jsonPath("$.currentStreak").value(0))
                 .andExpect(content().string(not(containsString("passwordHash"))));
-        getJson("/api/users/me", null).andExpect(status().isUnauthorized());
+        getJson("/api/users/me", null)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Authentication required"))
+                .andExpect(jsonPath("$.timestamp").isNotEmpty()); // same shape as every other error
         getJson("/api/users/me", new TestUser(user.email(), "not.a.jwt")).andExpect(status().isUnauthorized());
     }
 

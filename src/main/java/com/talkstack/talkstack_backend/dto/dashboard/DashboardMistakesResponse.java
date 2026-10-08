@@ -10,10 +10,10 @@ public record DashboardMistakesResponse(
         String range,
         LocalDate from,
         LocalDate to,
-        // Every mistake type, including those with 0
+        // Every mistake type, including those with 0. Includes daily word practice mistakes
         List<TypeCount> byType,
         List<RepeatedMistake> topRepeated,
-        // Mistakes made in sessions / finished sessions, per calendar week (Monday start)
+        // Mistakes made in sessions / finished sessions, per calendar week (Monday start); excludes daily word practice
         List<WeekPoint> weeklyTrend
 ) {
     public record TypeCount(
@@ -24,7 +24,7 @@ public record DashboardMistakesResponse(
 
     /**
      * text is the normalised original text (lower case, single spaces, no trailing punctuation);
-     * correctedText is the most common correction for it.
+     * correctedText is the most common correction for it. Includes daily word practice mistakes.
      */
     public record RepeatedMistake(
             String text,

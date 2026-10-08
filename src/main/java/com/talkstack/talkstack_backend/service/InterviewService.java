@@ -191,8 +191,16 @@ public class InterviewService {
     }
 
     public InterviewEndResponse end(String email, Long sessionId) {
-        User user = turns.findUser(email);
-        PracticeSession session = turns.findSession(sessionId, user.getId(), SessionMode.INTERVIEW, false, NOT_FOUND);
+        return finish(sessionId, turns.findUser(email).getId(), LocalDateTime.now(clock), false);
+    }
+
+    /**
+     * Ends an interview, scoring it if it has user messages. Used by the end endpoint (endedAt = now) and by the
+     * abandoned-session job (endedAt = time of the last message, autoClosed = true). The streak counts the date
+     * of endedAt.
+     */
+    public InterviewEndResponse finish(Long sessionId, Long userId, LocalDateTime endedAt, boolean autoClosed) {
+        PracticeSession session = turns.findSession(sessionId, userId, SessionMode.INTERVIEW, false, NOT_FOUND);
         turns.ensureActive(session, ENDED);
         List<SessionMessage> messages = sessionMessageRepository.findBySessionIdOrderByIdAsc(sessionId);
         List<SessionMessage> answers = messages.stream().filter(m -> m.getSender() == MessageSender.USER).toList();
@@ -200,9 +208,10 @@ public class InterviewService {
         if (answers.isEmpty()) {
             // Nothing to score: just close the session
             return transactionTemplate.execute(status -> {
-                PracticeSession locked = turns.findSession(sessionId, user.getId(), SessionMode.INTERVIEW, true, NOT_FOUND);
+                PracticeSession locked = turns.findSession(sessionId, userId, SessionMode.INTERVIEW, true, NOT_FOUND);
                 turns.ensureActive(locked, ENDED);
-                turns.close(locked);
+                locked.setAutoClosed(autoClosed);
+                turns.close(locked, endedAt);
                 return new InterviewEndResponse(InterviewSummaryResponse.from(locked), List.of(), List.of(),
                         locked.getUser().getCurrentStreak());
             });
@@ -218,7 +227,7 @@ public class InterviewService {
         log.info("Interview {} scored by {}", sessionId, scored.model());
 
         return transactionTemplate.execute(status -> {
-            PracticeSession locked = turns.findSession(sessionId, user.getId(), SessionMode.INTERVIEW, true, NOT_FOUND);
+            PracticeSession locked = turns.findSession(sessionId, userId, SessionMode.INTERVIEW, true, NOT_FOUND);
             turns.ensureActive(locked, ENDED);
 
             locked.setContentScore(score.contentScore());
@@ -233,10 +242,11 @@ public class InterviewService {
             locked.setScoringModel(scored.model());
             locked.setFillerWordCount(turns.fillerWordCount(answers));
             locked.setWordsPerMinute(turns.wordsPerMinute(answers));
-            turns.close(locked);
+            locked.setAutoClosed(autoClosed);
+            turns.close(locked, endedAt);
 
             User lockedUser = locked.getUser();
-            streakService.recordActivity(lockedUser);
+            streakService.recordActivity(lockedUser, endedAt.toLocalDate());
             return new InterviewEndResponse(InterviewSummaryResponse.from(locked), reviews(messages),
                     corrections(sessionId), lockedUser.getCurrentStreak());
         });

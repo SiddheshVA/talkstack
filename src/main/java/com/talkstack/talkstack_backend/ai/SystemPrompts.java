@@ -18,10 +18,6 @@ public final class SystemPrompts {
             - C2: Near-native precision and subtlety. Effortless and virtually error-free.
             """;
 
-    // Used only by the temporary /api/ai/test endpoint
-    public static final String TEST_COACH =
-            "You are TalkStack, an English speaking coach for software engineers. Reply in 2-3 simple sentences.";
-
     public static final String LEVEL_ASSESSMENT = """
             You are an expert English examiner using the CEFR scale (A1-C2). You are assessing the spoken-style \
             English of a software engineer who answered 5 questions, ordered from easy to harder.

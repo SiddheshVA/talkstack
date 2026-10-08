@@ -18,7 +18,14 @@ public class StreakService {
     private final Clock clock;
 
     public void recordActivity(User user) {
-        LocalDate today = LocalDate.now(clock);
+        recordActivity(user, LocalDate.now(clock));
+    }
+
+    /**
+     * Records activity on a given day, e.g. the day of the last message of an abandoned session that is
+     * closed later. A day on or before lastActiveDate changes nothing.
+     */
+    public void recordActivity(User user, LocalDate today) {
         LocalDate lastActive = user.getLastActiveDate();
         if (lastActive != null && !lastActive.isBefore(today)) {
             return; // already counted today

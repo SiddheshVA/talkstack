@@ -1,11 +1,14 @@
 package com.talkstack.talkstack_backend.entity;
 
+import com.talkstack.talkstack_backend.entity.converter.StringListJsonConverter;
 import com.talkstack.talkstack_backend.entity.enums.MessageSender;
+import com.talkstack.talkstack_backend.service.TextAnalysis;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "session_messages")
@@ -33,6 +36,23 @@ public class SessionMessage {
 
     // Seconds the user spoke for this message (voice input only), used for words per minute
     private Integer speakingSeconds;
+
+    // On USER messages: filler words found in the text (TextAnalysis), set when saved and backfilled for
+    // older rows. The count is summed in SQL by the dashboard; the words feed "top filler words"
+    private Integer fillerWordCount;
+
+    @Convert(converter = StringListJsonConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private List<String> fillerWords;
+
+    /** Sets the filler fields from the text (USER messages only). */
+    public SessionMessage withFillerWords() {
+        if (sender == MessageSender.USER && text != null) {
+            fillerWords = TextAnalysis.findFillerWords(text);
+            fillerWordCount = fillerWords.size();
+        }
+        return this;
+    }
 
     // ---- interview messages only ----
 

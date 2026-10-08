@@ -100,7 +100,8 @@ public class DashboardService {
                         latest.getFluencyScore(), latest.getGrammarScore(), latest.getVocabularyScore(),
                         latest.getPronunciationScore(), latest.getAssessedAt()),
                 levelProgress(user, latest),
-                latest != null && latest.getAssessedAt().isBefore(LocalDateTime.now(clock).minusDays(RECHECK_AFTER_DAYS)),
+                // Due on day 7 itself, so the weekly re-check lands on the same weekday
+                latest != null && !latest.getAssessedAt().isAfter(LocalDateTime.now(clock).minusDays(RECHECK_AFTER_DAYS)),
                 new DashboardSummaryResponse.Streak(
                         displayStreak(user, today),
                         user.getCurrentStreak(),
@@ -186,24 +187,20 @@ public class DashboardService {
             }
         }
 
-        // Filler words are counted from the stored text; per-minute rates only use voice answers
-        Map<String, Long> fillerCounts = new HashMap<>();
-        Map<LocalDate, long[]> voice = new TreeMap<>(); // fillers, speaking seconds
-        for (Object[] row : queries.spokenUserMessages(user.getId(), from)) {
-            List<String> fillers = TextAnalysis.findFillerWords((String) row[1]);
-            fillers.forEach(f -> fillerCounts.merge(f, 1L, Long::sum));
-            if (row[2] != null) {
-                long[] v = voice.computeIfAbsent((LocalDate) row[0], d -> new long[2]);
-                v[0] += fillers.size();
-                v[1] += asLong(row[2]);
+        // Per-minute rates only use voice answers (messages with speakingSeconds)
+        List<DatePoint> fillersPerMinute = new ArrayList<>();
+        for (Object[] row : queries.voiceFillersByDay(user.getId(), from)) {
+            long seconds = asLong(row[2]);
+            if (seconds > 0) {
+                fillersPerMinute.add(new DatePoint((LocalDate) row[0], round1(asLong(row[1]) * 60.0 / seconds)));
             }
         }
-        List<DatePoint> fillersPerMinute = new ArrayList<>();
-        voice.forEach((date, v) -> {
-            if (v[1] > 0) {
-                fillersPerMinute.add(new DatePoint(date, round1(v[0] * 60.0 / v[1])));
+        Map<String, Long> fillerCounts = new HashMap<>();
+        for (List<String> words : queries.fillerWordLists(user.getId(), from)) {
+            if (words != null) {
+                words.forEach(w -> fillerCounts.merge(w, 1L, Long::sum));
             }
-        });
+        }
         List<DashboardFluencyResponse.WordCount> top = fillerCounts.entrySet().stream()
                 .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
                 .limit(TOP_FILLER_WORDS)

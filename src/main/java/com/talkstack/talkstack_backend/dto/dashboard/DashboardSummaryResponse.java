@@ -14,7 +14,7 @@ public record DashboardSummaryResponse(
         boolean levelTestRequired,
         LatestAssessment latestAssessment,
         LevelProgress levelProgress,
-        // The latest assessment is more than 7 days old: prompt the weekly re-test
+        // The latest assessment is 7 or more days old: prompt the weekly re-test
         boolean levelRecheckDue,
         Streak streak,
         Today today,

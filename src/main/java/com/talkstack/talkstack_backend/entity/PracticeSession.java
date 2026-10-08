@@ -87,6 +87,12 @@ public class PracticeSession {
     // The exact model that scored the session, e.g. openai/gpt-oss-120b
     private String scoringModel;
 
+    // Closed by the abandoned-session job rather than by the user. Unscored auto-closed sessions are left
+    // out of the dashboard session counts
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean autoClosed = false;
+
     // ---- interview sessions only ----
 
     @Enumerated(EnumType.STRING)

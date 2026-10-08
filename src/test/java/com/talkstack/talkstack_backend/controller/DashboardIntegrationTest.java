@@ -89,7 +89,7 @@ class DashboardIntegrationTest extends IntegrationTestBase {
 
     private void message(PracticeSession session, String text, Integer speakingSeconds, String at) {
         SessionMessage m = messages.save(SessionMessage.builder().session(session).sender(MessageSender.USER).text(text)
-                .speakingSeconds(speakingSeconds).build());
+                .speakingSeconds(speakingSeconds).build().withFillerWords());
         jdbc.update("update session_messages set created_at = ? where id = ?", at(at), m.getId());
     }
 
@@ -409,7 +409,7 @@ class DashboardIntegrationTest extends IntegrationTestBase {
                 "/api/dashboard/summary", 7,
                 "/api/dashboard/progress?range=all", 5,
                 "/api/dashboard/mistakes?range=all", 6,
-                "/api/dashboard/fluency?range=all", 4,
+                "/api/dashboard/fluency?range=all", 5,
                 "/api/dashboard/interviews", 5,
                 "/api/dashboard/weak-areas", 5);
         for (Map.Entry<String, Integer> e : maxStatements.entrySet()) {
@@ -417,6 +417,28 @@ class DashboardIntegrationTest extends IntegrationTestBase {
             getJson(e.getKey(), user).andExpect(status().isOk());
             assertThat(stats.getPrepareStatementCount()).as(e.getKey()).isBetween(1L, (long) e.getValue());
         }
+    }
+
+    @Autowired
+    private com.talkstack.talkstack_backend.service.FillerWordBackfill fillerWordBackfill;
+
+    @Test
+    void backfillFillsFillerWordsOnOlderMessagesAndTheDashboardUsesThem() throws Exception {
+        TestUser user = seedMainUser();
+        // Simulate rows saved before the columns existed
+        jdbc.update("update session_messages set filler_word_count = null, filler_words = null");
+
+        assertThat(fillerWordBackfill.backfill()).isEqualTo(5);
+        assertThat(fillerWordBackfill.backfill()).isZero(); // nothing left
+        SessionMessage first = messages.findAll().stream()
+                .filter(m -> m.getText().startsWith("Um, basically")).findFirst().orElseThrow();
+        assertThat(first.getFillerWordCount()).isEqualTo(2);
+        assertThat(first.getFillerWords()).containsExactly("um", "basically");
+
+        getJson("/api/dashboard/fluency?range=30d", user)
+                .andExpect(jsonPath("$.fillersPerMinute[0].value").value(10.0))
+                .andExpect(jsonPath("$.topFillerWords[0].word").value("um"))
+                .andExpect(jsonPath("$.topFillerWords[0].count").value(3));
     }
 
     // ---- empty user, validation, auth ----
@@ -527,13 +549,14 @@ class DashboardIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void levelRecheckIsDueOnlyAfterSevenDays() throws Exception {
+    void levelRecheckIsDueFromDaySeven() throws Exception {
         TestUser user = registerWithLevel(CefrLevel.B1);
         LocalDateTime now = LocalDateTime.now(clock);
         Map<LocalDateTime, Boolean> cases = new java.util.LinkedHashMap<>();
         cases.put(now.minusDays(6), false);
-        cases.put(now.minusDays(7), false); // exactly 7 days: not yet
-        cases.put(now.minusDays(7).minusMinutes(1), true);
+        cases.put(now.minusDays(7).plusMinutes(1), false); // one minute short of 7 days
+        cases.put(now.minusDays(7), true); // exactly 7 days: due on the same weekday
+        cases.put(now.minusDays(8), true);
         for (Map.Entry<LocalDateTime, Boolean> c : cases.entrySet()) {
             jdbc.update("delete from level_assessments");
             assessment(user.entity(userRepository), c.getKey().toString(), CefrLevel.B1, 50, 50, 50, AssessmentType.INITIAL, null);

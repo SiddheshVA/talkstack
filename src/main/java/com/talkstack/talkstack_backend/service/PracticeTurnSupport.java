@@ -230,17 +230,20 @@ public class PracticeTurnSupport {
                 .sender(sender)
                 .text(text)
                 .speakingSeconds(speakingSeconds)
-                .build();
+                .build()
+                .withFillerWords();
     }
 
-    public void close(PracticeSession session) {
-        LocalDateTime endedAt = LocalDateTime.now(clock);
+    public void close(PracticeSession session, LocalDateTime endedAt) {
         session.setEndedAt(endedAt);
-        session.setDurationSeconds((int) Duration.between(session.getStartedAt(), endedAt).toSeconds());
+        session.setDurationSeconds((int) Math.max(0, Duration.between(session.getStartedAt(), endedAt).toSeconds()));
     }
 
     public int fillerWordCount(List<SessionMessage> userMessages) {
-        return userMessages.stream().mapToInt(m -> TextAnalysis.findFillerWords(m.getText()).size()).sum();
+        // Stored per message; computed for any row the backfill has not reached yet
+        return userMessages.stream()
+                .mapToInt(m -> m.getFillerWordCount() != null ? m.getFillerWordCount() : TextAnalysis.findFillerWords(m.getText()).size())
+                .sum();
     }
 
     // Words per minute over the messages that came with speakingSeconds (voice input); null for text-only sessions
