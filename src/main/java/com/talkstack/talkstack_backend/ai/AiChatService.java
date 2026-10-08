@@ -1,11 +1,13 @@
 package com.talkstack.talkstack_backend.ai;
 
+import com.talkstack.talkstack_backend.entity.enums.AiProvider;
 import com.talkstack.talkstack_backend.exception.AiInvalidResponseException;
 import com.talkstack.talkstack_backend.exception.AiUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,9 @@ public class AiChatService {
 
     private static final int MAX_JSON_ATTEMPTS = 2;
 
+    // Lowest temperature, so the same answers get the same grade as far as the model allows
+    private static final double SCORING_TEMPERATURE = 0.0;
+
     private final ChatClient groqChatClient;
     private final ChatClient geminiChatClient;
 
@@ -31,18 +36,24 @@ public class AiChatService {
         this.geminiChatClient = geminiChatClient;
     }
 
+    /** Free-form chat with the provider's default temperature (for conversations). */
     public AiReply chat(String systemPrompt, String userMessage) {
-        try {
-            return call(groqChatClient, AiProvider.GROQ, systemPrompt, userMessage);
-        } catch (RuntimeException groqError) {
-            log.warn("Groq failed, falling back to Gemini: {}", describe(groqError));
-            try {
-                return call(geminiChatClient, AiProvider.GEMINI, systemPrompt, userMessage);
-            } catch (RuntimeException geminiError) {
-                log.error("Gemini fallback also failed: {}", describe(geminiError));
-                throw new AiUnavailableException();
-            }
-        }
+        return chat(systemPrompt, userMessage, null);
+    }
+
+    /**
+     * Structured JSON output for assessment and scoring calls. Uses temperature 0 on both
+     * providers so grading is as consistent as possible.
+     */
+    public <T> AiEntityReply<T> scoreForEntity(String systemPrompt, String userMessage,
+                                               Class<T> type, Predicate<T> isValid) {
+        return entity(systemPrompt, userMessage, type, isValid, SCORING_TEMPERATURE);
+    }
+
+    /** Structured JSON output with the provider's default temperature (for generated content). */
+    public <T> AiEntityReply<T> chatForEntity(String systemPrompt, String userMessage,
+                                              Class<T> type, Predicate<T> isValid) {
+        return entity(systemPrompt, userMessage, type, isValid, null);
     }
 
     /**
@@ -50,13 +61,13 @@ public class AiChatService {
      * The whole request (with Groq -> Gemini fallback) is retried once if the reply cannot be
      * parsed or fails {@code isValid}.
      */
-    public <T> AiEntityReply<T> chatForEntity(String systemPrompt, String userMessage,
-                                              Class<T> type, Predicate<T> isValid) {
+    private <T> AiEntityReply<T> entity(String systemPrompt, String userMessage,
+                                        Class<T> type, Predicate<T> isValid, Double temperature) {
         BeanOutputConverter<T> converter = new BeanOutputConverter<>(type);
         String systemWithFormat = systemPrompt + "\n\n" + converter.getFormat();
 
         for (int attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt++) {
-            AiReply reply = chat(systemWithFormat, userMessage);
+            AiReply reply = chat(systemWithFormat, userMessage, temperature);
             try {
                 T value = converter.convert(reply.text());
                 if (value != null && isValid.test(value)) {
@@ -72,18 +83,38 @@ public class AiChatService {
         throw new AiInvalidResponseException();
     }
 
+    private AiReply chat(String systemPrompt, String userMessage, Double temperature) {
+        try {
+            return call(groqChatClient, AiProvider.GROQ, systemPrompt, userMessage, temperature);
+        } catch (RuntimeException groqError) {
+            log.warn("Groq failed, falling back to Gemini: {}", describe(groqError));
+            try {
+                return call(geminiChatClient, AiProvider.GEMINI, systemPrompt, userMessage, temperature);
+            } catch (RuntimeException geminiError) {
+                log.error("Gemini fallback also failed: {}", describe(geminiError));
+                throw new AiUnavailableException();
+            }
+        }
+    }
+
     // Messages are passed as objects so their text is never treated as a prompt template
-    // (JSON schemas and user answers may contain curly braces)
-    private AiReply call(ChatClient client, AiProvider provider, String systemPrompt, String userMessage) {
+    // (JSON schemas and user answers may contain curly braces).
+    // A null temperature keeps the provider's default.
+    private AiReply call(ChatClient client, AiProvider provider, String systemPrompt, String userMessage,
+                         Double temperature) {
         long start = System.currentTimeMillis();
-        String text = client.prompt()
-                .messages(new SystemMessage(systemPrompt), new UserMessage(userMessage))
-                .call()
-                .content();
+        ChatClient.ChatClientRequestSpec request = client.prompt()
+                .messages(new SystemMessage(systemPrompt), new UserMessage(userMessage));
+        if (temperature != null) {
+            // Combined with the client's default options, so model and base URL are kept
+            request = request.options(ChatOptions.builder().temperature(temperature));
+        }
+        String text = request.call().content();
         if (text == null || text.isBlank()) {
             throw new IllegalStateException(provider + " returned an empty reply");
         }
-        log.info("AI reply from {} in {} ms", provider, System.currentTimeMillis() - start);
+        log.info("AI reply from {} in {} ms{}", provider, System.currentTimeMillis() - start,
+                temperature == null ? "" : " (temperature " + temperature + ")");
         return new AiReply(text.trim(), provider);
     }
 

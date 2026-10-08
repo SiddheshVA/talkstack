@@ -82,15 +82,14 @@ public class LevelTestService {
         PracticeSession session = findLevelTestSession(sessionId, user.getId(), false);
         ensureNotCompleted(session);
 
-        AiEntityReply<LevelAssessmentResult> reply = aiChatService.chatForEntity(
+        AiEntityReply<LevelAssessmentResult> reply = aiChatService.scoreForEntity(
                 SystemPrompts.LEVEL_ASSESSMENT,
                 buildAssessmentPrompt(answers),
                 LevelAssessmentResult.class,
                 LevelAssessmentResult::isComplete);
-        LevelAssessmentResult result = reply.value();
-        log.info("Level test session {} assessed as {} by {}", sessionId, result.level(), reply.provider());
+        log.info("Level test session {} assessed as {} by {}", sessionId, reply.value().level(), reply.provider());
 
-        return transactionTemplate.execute(status -> saveResult(user.getId(), sessionId, answers, result));
+        return transactionTemplate.execute(status -> saveResult(user.getId(), sessionId, answers, reply));
     }
 
     @Transactional(readOnly = true)
@@ -103,11 +102,15 @@ public class LevelTestService {
 
     private LevelTestResultResponse saveResult(Long userId, Long sessionId,
                                                List<LevelTestSubmitRequest.Answer> answers,
-                                               LevelAssessmentResult result) {
+                                               AiEntityReply<LevelAssessmentResult> reply) {
         // Re-check under a row lock: another submit may have completed the session during the AI call
         PracticeSession session = findLevelTestSession(sessionId, userId, true);
         ensureNotCompleted(session);
         User user = session.getUser();
+        LevelAssessmentResult result = reply.value();
+        List<String> strengths = cleanItems(result.strengths());
+        List<String> weaknesses = cleanItems(result.weaknesses());
+        String summary = result.summary().trim();
 
         List<SessionMessage> messages = new ArrayList<>();
         for (LevelTestSubmitRequest.Answer answer : answers) {
@@ -127,6 +130,10 @@ public class LevelTestService {
                 .vocabularyScore(result.vocabularyScore())
                 .pronunciationScore(null) // cannot be judged from text
                 .type(type)
+                .strengths(strengths)
+                .weaknesses(weaknesses)
+                .summary(summary)
+                .provider(reply.provider())
                 .build());
 
         List<LevelAssessmentResult.AssessedMistake> aiMistakes = validMistakes(result.mistakes());
@@ -155,9 +162,9 @@ public class LevelTestService {
                 type,
                 new LevelTestResultResponse.Scores(
                         result.fluencyScore(), result.grammarScore(), result.vocabularyScore(), null),
-                nullToEmpty(result.strengths()),
-                nullToEmpty(result.weaknesses()),
-                result.summary().trim(),
+                strengths,
+                weaknesses,
+                summary,
                 aiMistakes.stream()
                         .map(m -> new LevelTestResultResponse.MistakeItem(
                                 m.type(), m.originalText(), m.correctedText(), m.explanation()))
@@ -230,7 +237,14 @@ public class LevelTestService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
-    private static List<String> nullToEmpty(List<String> items) {
-        return items == null ? List.of() : items;
+    // Trims items and drops null or blank ones the AI may return
+    private static List<String> cleanItems(List<String> items) {
+        if (items == null) {
+            return List.of();
+        }
+        return items.stream()
+                .filter(item -> item != null && !item.isBlank())
+                .map(String::trim)
+                .toList();
     }
 }

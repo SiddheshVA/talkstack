@@ -5,6 +5,7 @@ import com.talkstack.talkstack_backend.entity.enums.AssessmentType;
 import com.talkstack.talkstack_backend.entity.enums.CefrLevel;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record LevelAssessmentResponse(
         Long id,
@@ -14,6 +15,9 @@ public record LevelAssessmentResponse(
         Double grammarScore,
         Double vocabularyScore,
         Double pronunciationScore,
+        List<String> strengths,
+        List<String> weaknesses,
+        String summary,
         LocalDateTime assessedAt
 ) {
     public static LevelAssessmentResponse from(LevelAssessment assessment) {
@@ -25,7 +29,15 @@ public record LevelAssessmentResponse(
                 assessment.getGrammarScore(),
                 assessment.getVocabularyScore(),
                 assessment.getPronunciationScore(),
+                nullToEmpty(assessment.getStrengths()),
+                nullToEmpty(assessment.getWeaknesses()),
+                assessment.getSummary(),
                 assessment.getAssessedAt()
         );
+    }
+
+    // Assessments saved before these fields existed have nulls
+    private static List<String> nullToEmpty(List<String> items) {
+        return items == null ? List.of() : items;
     }
 }

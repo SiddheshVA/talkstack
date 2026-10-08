@@ -38,7 +38,7 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - All API routes start with /api/
 - Secrets only via environment variables (TALKSTACK_DB_URL, TALKSTACK_DB_USERNAME, TALKSTACK_DB_PASSWORD, TALKSTACK_JWT_SECRET, TALKSTACK_GROQ_API_KEY, TALKSTACK_GEMINI_API_KEY). Never hardcode or commit them. Local values go in .env (git-ignored); every key uses the TALKSTACK_ prefix so it can't clash with Windows variables from other projects
 - AI system prompts must restrict the AI to English learning and software engineering interview topics only
-- AI scoring responses must be requested as JSON so they can be stored
+- AI scoring responses must be requested as JSON so they can be stored. Use AiChatService.scoreForEntity for assessment/scoring (temperature 0 on both providers); use chat / chatForEntity (default temperature) for conversations and generated content. Save which provider graded a result
 - Keep changes small and focused; explain what was changed
 - Daily words are AI-generated (5 per day per user, one AI call), based on user level and past mistakes, then saved to the words table
 
