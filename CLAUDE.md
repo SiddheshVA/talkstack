@@ -14,13 +14,13 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 
 ## Tech stack
 - Backend: Java 25, Spring Boot, Maven
-- AI: Spring AI with Gemini (to be added)
+- AI: Spring AI (OpenAI-compatible client). Main LLM: Groq. Backup: Cerebras (automatic fallback if Groq fails or hits rate limit)
 - Database: Neon (serverless PostgreSQL), Spring Data JPA
 - Auth: Spring Security + JWT (to be added)
 - Speech: Browser Web Speech API (phase 1), Azure Speech (phase 2)
 - Frontend: React (Vite) + Tailwind CSS + Recharts (separate project, to be added)
 
-## Package structure (com.talkstack.talkstackbackend)
+## Package structure (com.talkstack.talkstack_backend)
 - controller/  – REST controllers
 - service/     – business logic
 - repository/  – JPA repositories
@@ -36,16 +36,16 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - Never expose entities in API responses; always use DTOs
 - Validate request DTOs with jakarta.validation annotations
 - All API routes start with /api/
-- Secrets only via environment variables (DB_URL, DB_USERNAME, DB_PASSWORD, GEMINI_API_KEY). Never hardcode or commit them
-- AI system prompts must restrict the AI to English learning and software engineering interview topics only
+- Secrets only via environment variables (DB_URL, DB_USERNAME, DB_PASSWORD, GROQ_API_KEY, CEREBRAS_API_KEY). Never hardcode or commit them- AI system prompts must restrict the AI to English learning and software engineering interview topics only
 - AI scoring responses must be requested as JSON so they can be stored
 - Keep changes small and focused; explain what was changed
+- Daily words are AI-generated (5 per day per user, one AI call), based on user level and past mistakes, then saved to the words table
 
 ## Current progress
 - [x] Spring Boot project created
 - [x] Connected to Neon PostgreSQL
 - [x] Pushed to GitHub
-- [ ] Entities and database design
+- [x] Entities and database design
 - [ ] JWT authentication
 - [ ] Spring AI + Gemini integration
 - [ ] Level detection
