@@ -52,6 +52,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -70,7 +71,7 @@ public class ConversationService {
 
     private static final int MAX_USER_MESSAGES = 30;
     private static final int HISTORY_MESSAGES = 10;
-    private static final int MAX_CORRECTIONS_PER_TURN = 3;
+    private static final int MAX_CORRECTIONS_PER_TURN = 5;
     private static final int MAX_HISTORY_PAGE_SIZE = 50;
     private static final Pattern MESSAGES_TAGS = Pattern.compile("(?i)</?messages>");
 
@@ -349,26 +350,24 @@ public class ConversationService {
     }
 
     /**
-     * Keeps valid corrections that do not overlap in the user's text, preferring the smallest phrase,
-     * at most MAX_CORRECTIONS_PER_TURN, in text order. A safety net for the prompt's no-overlap rule.
+     * A safety net for the prompt's no-overlap rule: keeps valid corrections that do not overlap in the
+     * user's text (the smallest phrase wins), then returns at most MAX_CORRECTIONS_PER_TURN in the AI's
+     * order, which is most important first.
      */
     private List<AiMistake> nonOverlapping(String text, List<AiMistake> corrections) {
         if (corrections == null) {
             return List.of();
         }
-        String lowerText = text.toLowerCase(Locale.ROOT);
-        List<AiMistake> bySize = corrections.stream()
+        List<AiMistake> valid = corrections.stream()
                 .filter(m -> m != null && m.isComplete())
-                .sorted(Comparator.comparingInt(m -> m.originalText().trim().length()))
                 .toList();
+        String lowerText = text.toLowerCase(Locale.ROOT);
         List<int[]> taken = new ArrayList<>();
-        List<AiMistake> kept = new ArrayList<>();
-        List<Integer> positions = new ArrayList<>();
-        for (AiMistake m : bySize) {
+        Set<AiMistake> kept = new HashSet<>();
+        for (AiMistake m : valid.stream().sorted(Comparator.comparingInt(m -> m.originalText().trim().length())).toList()) {
             int start = lowerText.indexOf(m.originalText().trim().toLowerCase(Locale.ROOT));
             int end = start + m.originalText().trim().length();
-            boolean overlaps = start >= 0 && taken.stream().anyMatch(r -> start < r[1] && r[0] < end);
-            if (overlaps) {
+            if (start >= 0 && taken.stream().anyMatch(r -> start < r[1] && r[0] < end)) {
                 log.info("Dropped overlapping correction \"{}\"", m.originalText());
                 continue;
             }
@@ -376,14 +375,11 @@ public class ConversationService {
                 taken.add(new int[] {start, end});
             }
             kept.add(m);
-            positions.add(start < 0 ? Integer.MAX_VALUE : start);
         }
-        List<Integer> order = new ArrayList<>();
-        for (int i = 0; i < kept.size(); i++) {
-            order.add(i);
-        }
-        order.sort(Comparator.comparingInt(positions::get));
-        return order.stream().map(kept::get).limit(MAX_CORRECTIONS_PER_TURN).toList();
+        return valid.stream()
+                .filter(kept::contains)
+                .limit(MAX_CORRECTIONS_PER_TURN)
+                .toList();
     }
 
     private Mistake toMistake(User user, PracticeSession session, AiMistake m) {

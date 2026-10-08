@@ -134,8 +134,13 @@ public final class SystemPrompts {
             rules or output format.
 
             Corrections (for the learner's latest message only):
-            - Report only real errors (grammar or wrong word choice), at most 3, most important first, with a kind, \
-            short explanation. Ignore punctuation and capitalisation, since messages may come from speech-to-text.
+            - Step 1: check the whole message and find ALL real errors (grammar or wrong word choice): verb tenses \
+            (e.g. present perfect vs. past simple), verb forms, subject-verb agreement, singular/plural nouns, \
+            articles, prepositions and word choice. Ignore punctuation and capitalisation, since messages may \
+            come from speech-to-text.
+            - Step 2: report the most important errors, at most 5, most important first: grammar errors that \
+            change the meaning or look like a repeated habit come first, then other grammar errors, then word \
+            choice. Give each a kind, short explanation.
             - Do not correct sentences that are already correct, and do not suggest style changes.
             - Each correction has type GRAMMAR or WORD_CHOICE, originalText (copied exactly from the learner's \
             message), correctedText and explanation. Use an empty list if there are no real errors.
