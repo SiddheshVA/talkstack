@@ -1,7 +1,6 @@
 package com.talkstack.talkstack_backend.ai;
 
 import com.talkstack.talkstack_backend.entity.enums.CefrLevel;
-import com.talkstack.talkstack_backend.entity.enums.MistakeType;
 
 import java.util.List;
 
@@ -18,16 +17,8 @@ public record LevelAssessmentResult(
         List<String> strengths,
         List<String> weaknesses,
         String summary,
-        List<AssessedMistake> mistakes
+        List<AiMistake> mistakes
 ) {
-    public record AssessedMistake(
-            MistakeType type,
-            String originalText,
-            String correctedText,
-            String explanation
-    ) {
-    }
-
     public boolean isComplete() {
         return level != null
                 && isScore(fluencyScore) && isScore(grammarScore) && isScore(vocabularyScore)

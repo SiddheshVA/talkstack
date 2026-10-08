@@ -2,6 +2,7 @@ package com.talkstack.talkstack_backend.service;
 
 import com.talkstack.talkstack_backend.ai.AiChatService;
 import com.talkstack.talkstack_backend.ai.AiEntityReply;
+import com.talkstack.talkstack_backend.ai.AiMistake;
 import com.talkstack.talkstack_backend.ai.LevelAssessmentResult;
 import com.talkstack.talkstack_backend.ai.SystemPrompts;
 import com.talkstack.talkstack_backend.dto.LevelAssessmentResponse;
@@ -136,7 +137,7 @@ public class LevelTestService {
                 .provider(reply.provider())
                 .build());
 
-        List<LevelAssessmentResult.AssessedMistake> aiMistakes = validMistakes(result.mistakes());
+        List<AiMistake> aiMistakes = validMistakes(result.mistakes());
         mistakeRepository.saveAll(aiMistakes.stream()
                 .map(m -> Mistake.builder()
                         .user(user)
@@ -197,14 +198,12 @@ public class LevelTestService {
     }
 
     // Drops incomplete mistakes the AI may return and keeps at most MAX_MISTAKES
-    private List<LevelAssessmentResult.AssessedMistake> validMistakes(List<LevelAssessmentResult.AssessedMistake> mistakes) {
+    private List<AiMistake> validMistakes(List<AiMistake> mistakes) {
         if (mistakes == null) {
             return List.of();
         }
         return mistakes.stream()
-                .filter(m -> m != null && m.type() != null
-                        && m.originalText() != null && !m.originalText().isBlank()
-                        && m.correctedText() != null && !m.correctedText().isBlank())
+                .filter(m -> m != null && m.isComplete())
                 .limit(MAX_MISTAKES)
                 .toList();
     }

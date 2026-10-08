@@ -40,7 +40,9 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - AI system prompts must restrict the AI to English learning and software engineering interview topics only
 - AI scoring responses must be requested as JSON so they can be stored. Use AiChatService.scoreForEntity for assessment/scoring (temperature 0 on both providers); use chat / chatForEntity (default temperature) for conversations and generated content. Save which provider graded a result
 - Keep changes small and focused; explain what was changed
-- Daily words are AI-generated (5 per day per user, one AI call), based on user level and past mistakes, then saved to the words table
+- Daily words are AI-generated (5 per day per user, one AI call), based on user level and past mistakes, then saved to the words table (existing Word rows are reused case-insensitively; a user never gets the same word twice)
+- "Today" uses the app timezone (talkstack.timezone=Asia/Kolkata): inject the Clock bean and use LocalDate.now(clock), never LocalDate.now()
+- Long AI calls run outside DB transactions; save results afterwards in one transaction that re-checks state under a row lock
 
 ## Current progress
 - [x] Spring Boot project created
@@ -50,7 +52,7 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - [x] JWT authentication
 - [x] Spring AI + Groq integration (Gemini fallback). Temporary test endpoint: POST /api/ai/test (remove later)
 - [x] Level detection: /api/level-test/start, /{sessionId}/submit (one AI call, structured JSON output, retried once on bad JSON), /history. First assessment is INITIAL, later ones WEEKLY
-- [ ] Daily words
+- [x] Daily words: GET /api/daily-words/today, POST /{id}/practice (graded at temperature 0), GET /history (paginated, status filter)
 - [ ] Conversation practice
 - [ ] Interview practice
 - [ ] Dashboard APIs

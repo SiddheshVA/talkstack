@@ -8,7 +8,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "user_daily_words")
+@Table(name = "user_daily_words",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_user_daily_words_user_word_date",
+                columnNames = {"user_id", "word_id", "assigned_date"}))
 @Getter
 @Setter
 @NoArgsConstructor
