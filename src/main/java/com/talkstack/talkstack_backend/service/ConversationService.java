@@ -51,8 +51,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -91,7 +93,8 @@ public class ConversationService {
 
         // AI first, so a failed call does not leave an empty session behind
         AiEntityReply<ConversationTurnResult> opening = aiChatService.conversationForEntity(
-                systemPrompt(user.getId(), level, topic),
+                systemPrompt(level, topic,
+                        userDailyWordRepository.findByUserIdAndAssignedDateOrderByIdAsc(user.getId(), LocalDate.now(clock))),
                 List.of(new UserMessage(SystemPrompts.CONVERSATION_OPENING_REQUEST)),
                 ConversationTurnResult.class,
                 ConversationTurnResult::isComplete);
@@ -110,57 +113,78 @@ public class ConversationService {
     }
 
     public ConversationTurnResponse sendMessage(String email, Long sessionId, ConversationMessageRequest request) {
-        User user = findUser(email);
-        PracticeSession session = findConversation(sessionId, user.getId(), false);
-        long userMessages = sessionMessageRepository.countBySessionIdAndSender(sessionId, MessageSender.USER);
-        ensureCanSend(session, userMessages);
+        // All reads in one transaction: session + user (one query), recent history, the user's daily words
+        TurnContext context = transactionTemplate.execute(status -> loadTurnContext(email, sessionId));
+        PracticeSession session = context.session();
+        ensureCanSend(session, session.getUserMessageCount());
 
         String text = request.text().trim();
-        List<Message> conversation = new ArrayList<>(recentHistory(sessionId));
+        List<Message> conversation = new ArrayList<>(context.history());
         conversation.add(new UserMessage(text));
 
+        LocalDate today = LocalDate.now(clock);
+        List<UserDailyWord> todaysWords = context.dailyWords().stream()
+                .filter(d -> today.equals(d.getAssignedDate()))
+                .toList();
         AiEntityReply<ConversationTurnResult> turn = aiChatService.conversationForEntity(
-                systemPrompt(user.getId(), requireLevel(user), session.getTopic()),
+                systemPrompt(requireLevel(session.getUser()), session.getTopic(), todaysWords),
                 conversation,
                 ConversationTurnResult.class,
                 ConversationTurnResult::isComplete);
         String reply = turn.value().reply().trim();
-        List<AiMistake> corrections = turn.value().corrections() == null ? List.of() : turn.value().corrections().stream()
-                .filter(m -> m != null && m.isComplete())
-                .limit(MAX_CORRECTIONS_PER_TURN)
-                .toList();
+        List<AiMistake> corrections = nonOverlapping(text, turn.value().corrections());
 
         // Server-side checks, no AI
         List<String> fillerWords = TextAnalysis.findFillerWords(text);
-        List<UserDailyWord> dailyWordsUsed = userDailyWordRepository.findAllByUserId(user.getId()).stream()
+        List<UserDailyWord> dailyWordsUsed = context.dailyWords().stream()
                 .filter(d -> TextAnalysis.containsWord(text, d.getWord().getWord()))
                 .toList();
+        // A learned daily word used later in conversation counts as real usage
+        List<Long> learnedIds = dailyWordsUsed.stream()
+                .filter(d -> d.getStatus() == DailyWordStatus.LEARNED)
+                .map(UserDailyWord::getId)
+                .toList();
 
-        return transactionTemplate.execute(status -> {
-            // Re-check under a row lock: the session may have ended or hit the limit during the AI call
-            PracticeSession locked = findConversation(sessionId, user.getId(), true);
-            long count = sessionMessageRepository.countBySessionIdAndSender(sessionId, MessageSender.USER);
-            ensureCanSend(locked, count);
+        Long userId = session.getUser().getId();
+        transactionTemplate.executeWithoutResult(status -> {
+            // One statement re-checks (active, under the limit) and counts the message, holding the row lock
+            int updated = practiceSessionRepository.incrementUserMessageCountIfActive(
+                    sessionId, userId, SessionMode.CONVERSATION, MAX_USER_MESSAGES);
+            if (updated == 0) {
+                // Ended or hit the limit during the AI call: report which (error path only)
+                PracticeSession current = findConversation(sessionId, userId, false);
+                ensureCanSend(current, current.getUserMessageCount());
+                throw new ConflictException("This conversation can no longer accept messages");
+            }
 
-            sessionMessageRepository.save(message(locked, MessageSender.USER, text, request.speakingSeconds()));
-            sessionMessageRepository.save(message(locked, MessageSender.AI, reply, null));
-            mistakeRepository.saveAll(corrections.stream().map(m -> toMistake(locked, m)).toList());
-
-            // A learned daily word used later in conversation counts as real usage
-            List<Long> learnedIds = dailyWordsUsed.stream()
-                    .filter(d -> d.getStatus() == DailyWordStatus.LEARNED)
-                    .map(UserDailyWord::getId)
-                    .toList();
-            userDailyWordRepository.findAllById(learnedIds)
-                    .forEach(d -> d.setTimesUsedLater(d.getTimesUsedLater() + 1));
-
-            return new ConversationTurnResponse(
-                    reply,
-                    corrections.stream().map(CorrectionItem::from).toList(),
-                    fillerWords,
-                    distinctWords(dailyWordsUsed),
-                    (int) (MAX_USER_MESSAGES - count - 1));
+            // References only: no SELECT for entities that are already known
+            PracticeSession sessionRef = practiceSessionRepository.getReferenceById(sessionId);
+            User userRef = userRepository.getReferenceById(userId);
+            sessionMessageRepository.save(message(sessionRef, MessageSender.USER, text, request.speakingSeconds()));
+            sessionMessageRepository.save(message(sessionRef, MessageSender.AI, reply, null));
+            mistakeRepository.saveAll(corrections.stream().map(m -> toMistake(userRef, sessionRef, m)).toList());
+            if (!learnedIds.isEmpty()) {
+                userDailyWordRepository.incrementTimesUsedLater(learnedIds);
+            }
         });
+
+        return new ConversationTurnResponse(
+                reply,
+                corrections.stream().map(CorrectionItem::from).toList(),
+                fillerWords,
+                distinctWords(dailyWordsUsed),
+                MAX_USER_MESSAGES - session.getUserMessageCount() - 1);
+    }
+
+    private TurnContext loadTurnContext(String email, Long sessionId) {
+        PracticeSession session = practiceSessionRepository.findWithUserByIdAndUserEmail(sessionId, email)
+                .filter(s -> s.getMode() == SessionMode.CONVERSATION)
+                .orElseThrow(() -> new ResourceNotFoundException("Conversation not found"));
+        return new TurnContext(session, recentHistory(sessionId),
+                userDailyWordRepository.findAllByUserId(session.getUser().getId()));
+    }
+
+    private record TurnContext(PracticeSession session, List<Message> history, List<UserDailyWord> dailyWords) {
     }
 
     public ConversationEndResponse end(String email, Long sessionId) {
@@ -240,9 +264,7 @@ public class ConversationService {
 
     // ---- helpers ----
 
-    private String systemPrompt(Long userId, CefrLevel level, String topic) {
-        List<UserDailyWord> todaysWords =
-                userDailyWordRepository.findByUserIdAndAssignedDateOrderByIdAsc(userId, LocalDate.now(clock));
+    private String systemPrompt(CefrLevel level, String topic, List<UserDailyWord> todaysWords) {
         String words = todaysWords.isEmpty()
                 ? "none today"
                 : todaysWords.stream().map(d -> "\"" + d.getWord().getWord() + "\"").collect(Collectors.joining(", "));
@@ -326,9 +348,47 @@ public class ConversationService {
                 .build();
     }
 
-    private Mistake toMistake(PracticeSession session, AiMistake m) {
+    /**
+     * Keeps valid corrections that do not overlap in the user's text, preferring the smallest phrase,
+     * at most MAX_CORRECTIONS_PER_TURN, in text order. A safety net for the prompt's no-overlap rule.
+     */
+    private List<AiMistake> nonOverlapping(String text, List<AiMistake> corrections) {
+        if (corrections == null) {
+            return List.of();
+        }
+        String lowerText = text.toLowerCase(Locale.ROOT);
+        List<AiMistake> bySize = corrections.stream()
+                .filter(m -> m != null && m.isComplete())
+                .sorted(Comparator.comparingInt(m -> m.originalText().trim().length()))
+                .toList();
+        List<int[]> taken = new ArrayList<>();
+        List<AiMistake> kept = new ArrayList<>();
+        List<Integer> positions = new ArrayList<>();
+        for (AiMistake m : bySize) {
+            int start = lowerText.indexOf(m.originalText().trim().toLowerCase(Locale.ROOT));
+            int end = start + m.originalText().trim().length();
+            boolean overlaps = start >= 0 && taken.stream().anyMatch(r -> start < r[1] && r[0] < end);
+            if (overlaps) {
+                log.info("Dropped overlapping correction \"{}\"", m.originalText());
+                continue;
+            }
+            if (start >= 0) {
+                taken.add(new int[] {start, end});
+            }
+            kept.add(m);
+            positions.add(start < 0 ? Integer.MAX_VALUE : start);
+        }
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < kept.size(); i++) {
+            order.add(i);
+        }
+        order.sort(Comparator.comparingInt(positions::get));
+        return order.stream().map(kept::get).limit(MAX_CORRECTIONS_PER_TURN).toList();
+    }
+
+    private Mistake toMistake(User user, PracticeSession session, AiMistake m) {
         return Mistake.builder()
-                .user(session.getUser())
+                .user(user)
                 .session(session)
                 .type(m.type())
                 .originalText(m.originalText().trim())

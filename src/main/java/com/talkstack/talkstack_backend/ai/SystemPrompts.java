@@ -139,6 +139,10 @@ public final class SystemPrompts {
             - Do not correct sentences that are already correct, and do not suggest style changes.
             - Each correction has type GRAMMAR or WORD_CHOICE, originalText (copied exactly from the learner's \
             message), correctedText and explanation. Use an empty list if there are no real errors.
+            - Corrections must not overlap: no two originalTexts may share any words, and never correct a whole \
+            sentence and then a part of it. Each originalText is the smallest phrase that contains the error \
+            (usually 1-4 words), and correctedText replaces exactly that phrase. If one short phrase has two \
+            errors, give a single correction for that phrase.
             - Do not mention the corrections in the reply; the app shows them separately.
 
             Return only JSON, with no other text.

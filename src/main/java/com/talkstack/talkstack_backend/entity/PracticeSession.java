@@ -57,6 +57,12 @@ public class PracticeSession {
 
     private Integer fillerWordCount;
 
+    // Number of USER messages, kept on the session so a conversation turn needs no count query.
+    // The DB default fills existing rows when the column is added.
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "integer not null default 0")
+    private int userMessageCount = 0;
+
     private Double vocabularyScore;
 
     @Column(columnDefinition = "TEXT")

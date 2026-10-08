@@ -45,6 +45,7 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - Long AI calls run outside DB transactions; save results afterwards in one transaction that re-checks state under a row lock
 - Streak: call StreakService.recordActivity(user) inside the save transaction of every practice activity (level test submit, daily word LEARNED, conversation end with at least 1 message)
 - Filler words and daily word usage are detected server-side (TextAnalysis), not by the AI
+- Each DB round trip to Neon costs ~60 ms (every query and every transaction commit). On hot paths (conversation turns): do all reads in one transaction, fetch related entities with join fetch, use getReferenceById instead of re-loading, and prefer one conditional UPDATE over lock + re-check + save
 
 ## Current progress
 - [x] Spring Boot project created

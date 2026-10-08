@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -32,6 +33,10 @@ public interface UserDailyWordRepository extends JpaRepository<UserDailyWord, Lo
 
     @EntityGraph(attributePaths = "word")
     List<UserDailyWord> findAllByUserId(Long userId);
+
+    @Modifying
+    @Query("update UserDailyWord d set d.timesUsedLater = d.timesUsedLater + 1 where d.id in :ids")
+    int incrementTimesUsedLater(@Param("ids") List<Long> ids);
 
     @EntityGraph(attributePaths = "word")
     Page<UserDailyWord> findByUserIdAndStatus(Long userId, DailyWordStatus status, Pageable pageable);
