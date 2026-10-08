@@ -49,7 +49,7 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - [x] Entities and database design
 - [x] JWT authentication
 - [x] Spring AI + Groq integration (Gemini fallback). Temporary test endpoint: POST /api/ai/test (remove later)
-- [ ] Level detection
+- [x] Level detection: /api/level-test/start, /{sessionId}/submit (one AI call, structured JSON output, retried once on bad JSON), /history. First assessment is INITIAL, later ones WEEKLY
 - [ ] Daily words
 - [ ] Conversation practice
 - [ ] Interview practice

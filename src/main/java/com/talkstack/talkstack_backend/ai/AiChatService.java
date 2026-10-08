@@ -1,10 +1,16 @@
 package com.talkstack.talkstack_backend.ai;
 
+import com.talkstack.talkstack_backend.exception.AiInvalidResponseException;
 import com.talkstack.talkstack_backend.exception.AiUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+
+import java.util.function.Predicate;
 
 /**
  * Sends chat requests to Groq first and falls back to Gemini on any failure
@@ -13,6 +19,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 public class AiChatService {
+
+    private static final int MAX_JSON_ATTEMPTS = 2;
 
     private final ChatClient groqChatClient;
     private final ChatClient geminiChatClient;
@@ -37,11 +45,39 @@ public class AiChatService {
         }
     }
 
+    /**
+     * Asks for a JSON reply and maps it onto {@code type} using Spring AI structured output.
+     * The whole request (with Groq -> Gemini fallback) is retried once if the reply cannot be
+     * parsed or fails {@code isValid}.
+     */
+    public <T> AiEntityReply<T> chatForEntity(String systemPrompt, String userMessage,
+                                              Class<T> type, Predicate<T> isValid) {
+        BeanOutputConverter<T> converter = new BeanOutputConverter<>(type);
+        String systemWithFormat = systemPrompt + "\n\n" + converter.getFormat();
+
+        for (int attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt++) {
+            AiReply reply = chat(systemWithFormat, userMessage);
+            try {
+                T value = converter.convert(reply.text());
+                if (value != null && isValid.test(value)) {
+                    return new AiEntityReply<>(value, reply.provider());
+                }
+                log.warn("{} returned JSON with missing or invalid fields (attempt {}/{})",
+                        reply.provider(), attempt, MAX_JSON_ATTEMPTS);
+            } catch (RuntimeException e) {
+                log.warn("Could not parse JSON from {} (attempt {}/{}): {}",
+                        reply.provider(), attempt, MAX_JSON_ATTEMPTS, describe(e));
+            }
+        }
+        throw new AiInvalidResponseException();
+    }
+
+    // Messages are passed as objects so their text is never treated as a prompt template
+    // (JSON schemas and user answers may contain curly braces)
     private AiReply call(ChatClient client, AiProvider provider, String systemPrompt, String userMessage) {
         long start = System.currentTimeMillis();
         String text = client.prompt()
-                .system(systemPrompt)
-                .user(userMessage)
+                .messages(new SystemMessage(systemPrompt), new UserMessage(userMessage))
                 .call()
                 .content();
         if (text == null || text.isBlank()) {
