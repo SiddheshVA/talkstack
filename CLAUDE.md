@@ -55,7 +55,7 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - [x] JWT authentication
 - [x] Spring AI + Groq integration (Gemini fallback). Temporary test endpoint: POST /api/ai/test (remove later)
 - [x] Level detection: /api/level-test/start, /{sessionId}/submit (one AI call, structured JSON output, retried once on bad JSON), /history. First assessment is INITIAL, later ones WEEKLY
-- [x] Daily words: GET /api/daily-words/today, POST /{id}/practice (graded at temperature 0), GET /history (paginated, status filter)
+- [x] Daily words: GET /api/daily-words/today, POST /{id}/practice (graded at temperature 0; any standard meaning of the word is accepted, correct = AI returned no issues), GET /history (paginated, status filter)
 - [x] Conversation practice (text): /api/conversations start, {id}/messages, {id}/end, {id}, list. Max 30 user messages per session, up to 5 non-overlapping corrections per turn; scored at temperature 0 on the strong model
 - [ ] Interview practice
 - [ ] Dashboard APIs

@@ -107,7 +107,8 @@ public class DailyWordService {
                 buildPracticePrompt(dailyWord.getWord(), sentence),
                 SentenceCheckResult.class,
                 SentenceCheckResult::isComplete);
-        log.info("Daily word {} practice checked by {}: correct={}", dailyWordId, reply.provider(), reply.value().isCorrect());
+        log.info("Daily word {} practice checked by {}: correct={}, issues={}",
+                dailyWordId, reply.provider(), reply.value().isCorrect(), reply.value().issues().size());
 
         return transactionTemplate.execute(status -> savePractice(user.getId(), dailyWordId, sentence, reply.value()));
     }
@@ -282,15 +283,16 @@ public class DailyWordService {
                 .orElseThrow(() -> new ResourceNotFoundException("Daily word not found"));
         ensureCanPractice(dailyWord);
 
+        // Derived from the issues list, so "correct" can never contradict the AI's own findings
         boolean correct = check.isCorrect();
         if (correct) {
             dailyWord.setStatus(DailyWordStatus.LEARNED);
             dailyWord.setUserSentence(sentence);
             dailyWord.setLearnedAt(LocalDateTime.now(clock));
             streakService.recordActivity(dailyWord.getUser());
-        } else if (check.mistakes() != null) {
+        } else {
             User user = dailyWord.getUser();
-            mistakeRepository.saveAll(check.mistakes().stream()
+            mistakeRepository.saveAll(check.issues().stream()
                     .filter(m -> m != null && m.isComplete())
                     .limit(MAX_MISTAKES_SAVED)
                     .map(m -> toMistake(user, m))
@@ -314,7 +316,7 @@ public class DailyWordService {
 
     private String buildPracticePrompt(Word word, String sentence) {
         return "Target word or phrase: \"" + word.getWord() + "\"\n"
-                + "Meaning: " + word.getMeaning() + "\n\n"
+                + "Stored meaning (a hint only; any other standard meaning is also correct): " + word.getMeaning() + "\n\n"
                 + "<sentence>\n" + clean(sentence) + "\n</sentence>";
     }
 
