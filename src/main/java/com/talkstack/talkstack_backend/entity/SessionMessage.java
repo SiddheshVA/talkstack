@@ -31,6 +31,9 @@ public class SessionMessage {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String text;
 
+    // Seconds the user spoke for this message (voice input only), used for words per minute
+    private Integer speakingSeconds;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

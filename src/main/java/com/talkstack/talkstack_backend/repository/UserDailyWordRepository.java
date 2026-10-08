@@ -31,6 +31,9 @@ public interface UserDailyWordRepository extends JpaRepository<UserDailyWord, Lo
     Page<UserDailyWord> findByUserId(Long userId, Pageable pageable);
 
     @EntityGraph(attributePaths = "word")
+    List<UserDailyWord> findAllByUserId(Long userId);
+
+    @EntityGraph(attributePaths = "word")
     Page<UserDailyWord> findByUserIdAndStatus(Long userId, DailyWordStatus status, Pageable pageable);
 
     // Every word the user has been given, newest first

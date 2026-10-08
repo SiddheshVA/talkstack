@@ -1,11 +1,14 @@
 package com.talkstack.talkstack_backend.entity;
 
+import com.talkstack.talkstack_backend.entity.converter.StringListJsonConverter;
+import com.talkstack.talkstack_backend.entity.enums.AiProvider;
 import com.talkstack.talkstack_backend.entity.enums.RoundType;
 import com.talkstack.talkstack_backend.entity.enums.SessionMode;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "practice_sessions")
@@ -53,4 +56,23 @@ public class PracticeSession {
     private Double wordsPerMinute;
 
     private Integer fillerWordCount;
+
+    private Double vocabularyScore;
+
+    @Column(columnDefinition = "TEXT")
+    private String summary;
+
+    // Stored as a JSON array in a TEXT column
+    @Convert(converter = StringListJsonConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private List<String> strengths;
+
+    // Stored as a JSON array in a TEXT column
+    @Convert(converter = StringListJsonConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private List<String> weaknesses;
+
+    // Which LLM scored the session; null if it was not scored
+    @Enumerated(EnumType.STRING)
+    private AiProvider scoringProvider;
 }

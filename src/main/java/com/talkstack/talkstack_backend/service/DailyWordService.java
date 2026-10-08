@@ -69,6 +69,7 @@ public class DailyWordService {
     private final WordRepository wordRepository;
     private final MistakeRepository mistakeRepository;
     private final AiChatService aiChatService;
+    private final StreakService streakService;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
@@ -286,6 +287,7 @@ public class DailyWordService {
             dailyWord.setStatus(DailyWordStatus.LEARNED);
             dailyWord.setUserSentence(sentence);
             dailyWord.setLearnedAt(LocalDateTime.now(clock));
+            streakService.recordActivity(dailyWord.getUser());
         } else if (check.mistakes() != null) {
             User user = dailyWord.getUser();
             mistakeRepository.saveAll(check.mistakes().stream()

@@ -14,7 +14,7 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 
 ## Tech stack
 - Backend: Java 25, Spring Boot, Maven
-- AI: Spring AI 2.0 (OpenAI-compatible client, built on the openai-java SDK). Main LLM: Groq (`openai/gpt-oss-120b`). Backup: Google Gemini (`gemini-3.5-flash`, free tier). Automatic fallback to Gemini if Groq errors, hits a rate limit (429) or times out (15s). Model names live in application.properties (`talkstack.ai.*`); the two ChatClients are built in ai/AiConfig because auto-config supports only one provider
+- AI: Spring AI 2.0 (OpenAI-compatible client, built on the openai-java SDK). Main LLM: Groq (`openai/gpt-oss-120b` for scoring, assessment and generation; faster `openai/gpt-oss-20b` for conversation turns, set by talkstack.ai.groq.conversation-model). Backup: Google Gemini (`gemini-3.5-flash`, free tier). Automatic fallback to Gemini if Groq errors, hits a rate limit (429) or times out (15s). Model names live in application.properties (`talkstack.ai.*`); the ChatClients (Groq, Groq conversation, Gemini) are built in ai/AiConfig because auto-config supports only one provider
 - Database: Neon (serverless PostgreSQL), Spring Data JPA
 - Auth: Spring Security + JWT (stateless, Bearer token; TALKSTACK_JWT_SECRET is Base64, at least 256 bits)
 - Speech: Browser Web Speech API (phase 1), Azure Speech (phase 2)
@@ -38,11 +38,13 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - All API routes start with /api/
 - Secrets only via environment variables (TALKSTACK_DB_URL, TALKSTACK_DB_USERNAME, TALKSTACK_DB_PASSWORD, TALKSTACK_JWT_SECRET, TALKSTACK_GROQ_API_KEY, TALKSTACK_GEMINI_API_KEY). Never hardcode or commit them. Local values go in .env (git-ignored); every key uses the TALKSTACK_ prefix so it can't clash with Windows variables from other projects
 - AI system prompts must restrict the AI to English learning and software engineering interview topics only
-- AI scoring responses must be requested as JSON so they can be stored. Use AiChatService.scoreForEntity for assessment/scoring (temperature 0 on both providers); use chat / chatForEntity (default temperature) for conversations and generated content. Save which provider graded a result
+- AI scoring responses must be requested as JSON so they can be stored. Use AiChatService.scoreForEntity for assessment/scoring (temperature 0 on both providers); use conversationForEntity for conversation turns (fast model) and chat / chatForEntity (default temperature) for generated content. Save which provider graded a result
 - Keep changes small and focused; explain what was changed
 - Daily words are AI-generated (5 per day per user, one AI call), based on user level and past mistakes, then saved to the words table (existing Word rows are reused case-insensitively; a user never gets the same word twice)
 - "Today" uses the app timezone (talkstack.timezone=Asia/Kolkata): inject the Clock bean and use LocalDate.now(clock), never LocalDate.now()
 - Long AI calls run outside DB transactions; save results afterwards in one transaction that re-checks state under a row lock
+- Streak: call StreakService.recordActivity(user) inside the save transaction of every practice activity (level test submit, daily word LEARNED, conversation end with at least 1 message)
+- Filler words and daily word usage are detected server-side (TextAnalysis), not by the AI
 
 ## Current progress
 - [x] Spring Boot project created
@@ -53,7 +55,7 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - [x] Spring AI + Groq integration (Gemini fallback). Temporary test endpoint: POST /api/ai/test (remove later)
 - [x] Level detection: /api/level-test/start, /{sessionId}/submit (one AI call, structured JSON output, retried once on bad JSON), /history. First assessment is INITIAL, later ones WEEKLY
 - [x] Daily words: GET /api/daily-words/today, POST /{id}/practice (graded at temperature 0), GET /history (paginated, status filter)
-- [ ] Conversation practice
+- [x] Conversation practice (text): /api/conversations start, {id}/messages, {id}/end, {id}, list. Max 30 user messages per session; scored at temperature 0 on the strong model
 - [ ] Interview practice
 - [ ] Dashboard APIs
 - [ ] React frontend

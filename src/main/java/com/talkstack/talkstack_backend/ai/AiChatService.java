@@ -5,6 +5,7 @@ import com.talkstack.talkstack_backend.exception.AiInvalidResponseException;
 import com.talkstack.talkstack_backend.exception.AiUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.ChatOptions;
@@ -12,6 +13,8 @@ import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 
 /**
@@ -28,17 +31,20 @@ public class AiChatService {
     private static final double SCORING_TEMPERATURE = 0.0;
 
     private final ChatClient groqChatClient;
+    private final ChatClient groqConversationChatClient;
     private final ChatClient geminiChatClient;
 
     public AiChatService(@Qualifier("groqChatClient") ChatClient groqChatClient,
+                         @Qualifier("groqConversationChatClient") ChatClient groqConversationChatClient,
                          @Qualifier("geminiChatClient") ChatClient geminiChatClient) {
         this.groqChatClient = groqChatClient;
+        this.groqConversationChatClient = groqConversationChatClient;
         this.geminiChatClient = geminiChatClient;
     }
 
-    /** Free-form chat with the provider's default temperature (for conversations). */
+    /** Free-form chat with the provider's default temperature. */
     public AiReply chat(String systemPrompt, String userMessage) {
-        return chat(systemPrompt, userMessage, null);
+        return chat(groqChatClient, systemPrompt, List.of(new UserMessage(userMessage)), null);
     }
 
     /**
@@ -47,13 +53,23 @@ public class AiChatService {
      */
     public <T> AiEntityReply<T> scoreForEntity(String systemPrompt, String userMessage,
                                                Class<T> type, Predicate<T> isValid) {
-        return entity(systemPrompt, userMessage, type, isValid, SCORING_TEMPERATURE);
+        return entity(groqChatClient, systemPrompt, List.of(new UserMessage(userMessage)), type, isValid, SCORING_TEMPERATURE);
     }
 
     /** Structured JSON output with the provider's default temperature (for generated content). */
     public <T> AiEntityReply<T> chatForEntity(String systemPrompt, String userMessage,
                                               Class<T> type, Predicate<T> isValid) {
-        return entity(systemPrompt, userMessage, type, isValid, null);
+        return entity(groqChatClient, systemPrompt, List.of(new UserMessage(userMessage)), type, isValid, null);
+    }
+
+    /**
+     * Structured JSON output for a conversation turn. Uses Groq's faster conversation model
+     * (talkstack.ai.groq.conversation-model) with the default temperature; {@code conversation}
+     * holds the previous user/assistant messages, ending with the latest user message.
+     */
+    public <T> AiEntityReply<T> conversationForEntity(String systemPrompt, List<Message> conversation,
+                                                      Class<T> type, Predicate<T> isValid) {
+        return entity(groqConversationChatClient, systemPrompt, conversation, type, isValid, null);
     }
 
     /**
@@ -61,13 +77,13 @@ public class AiChatService {
      * The whole request (with Groq -> Gemini fallback) is retried once if the reply cannot be
      * parsed or fails {@code isValid}.
      */
-    private <T> AiEntityReply<T> entity(String systemPrompt, String userMessage,
+    private <T> AiEntityReply<T> entity(ChatClient groqClient, String systemPrompt, List<Message> conversation,
                                         Class<T> type, Predicate<T> isValid, Double temperature) {
         BeanOutputConverter<T> converter = new BeanOutputConverter<>(type);
         String systemWithFormat = systemPrompt + "\n\n" + converter.getFormat();
 
         for (int attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt++) {
-            AiReply reply = chat(systemWithFormat, userMessage, temperature);
+            AiReply reply = chat(groqClient, systemWithFormat, conversation, temperature);
             try {
                 T value = converter.convert(reply.text());
                 if (value != null && isValid.test(value)) {
@@ -83,13 +99,13 @@ public class AiChatService {
         throw new AiInvalidResponseException();
     }
 
-    private AiReply chat(String systemPrompt, String userMessage, Double temperature) {
+    private AiReply chat(ChatClient groqClient, String systemPrompt, List<Message> conversation, Double temperature) {
         try {
-            return call(groqChatClient, AiProvider.GROQ, systemPrompt, userMessage, temperature);
+            return call(groqClient, AiProvider.GROQ, systemPrompt, conversation, temperature);
         } catch (RuntimeException groqError) {
             log.warn("Groq failed, falling back to Gemini: {}", describe(groqError));
             try {
-                return call(geminiChatClient, AiProvider.GEMINI, systemPrompt, userMessage, temperature);
+                return call(geminiChatClient, AiProvider.GEMINI, systemPrompt, conversation, temperature);
             } catch (RuntimeException geminiError) {
                 log.error("Gemini fallback also failed: {}", describe(geminiError));
                 throw new AiUnavailableException();
@@ -98,13 +114,16 @@ public class AiChatService {
     }
 
     // Messages are passed as objects so their text is never treated as a prompt template
-    // (JSON schemas and user answers may contain curly braces).
+    // (JSON schemas and user text may contain curly braces).
     // A null temperature keeps the provider's default.
-    private AiReply call(ChatClient client, AiProvider provider, String systemPrompt, String userMessage,
+    private AiReply call(ChatClient client, AiProvider provider, String systemPrompt, List<Message> conversation,
                          Double temperature) {
         long start = System.currentTimeMillis();
-        ChatClient.ChatClientRequestSpec request = client.prompt()
-                .messages(new SystemMessage(systemPrompt), new UserMessage(userMessage));
+        List<Message> messages = new ArrayList<>(conversation.size() + 1);
+        messages.add(new SystemMessage(systemPrompt));
+        messages.addAll(conversation);
+
+        ChatClient.ChatClientRequestSpec request = client.prompt().messages(messages);
         if (temperature != null) {
             // Combined with the client's default options, so model and base URL are kept
             request = request.options(ChatOptions.builder().temperature(temperature));
@@ -113,7 +132,8 @@ public class AiChatService {
         if (text == null || text.isBlank()) {
             throw new IllegalStateException(provider + " returned an empty reply");
         }
-        log.info("AI reply from {} in {} ms{}", provider, System.currentTimeMillis() - start,
+        log.info("AI reply from {} in {} ms{}{}", provider, System.currentTimeMillis() - start,
+                client == groqConversationChatClient ? " (conversation model)" : "",
                 temperature == null ? "" : " (temperature " + temperature + ")");
         return new AiReply(text.trim(), provider);
     }

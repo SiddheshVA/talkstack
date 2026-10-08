@@ -54,6 +54,7 @@ public class LevelTestService {
     private final LevelAssessmentRepository levelAssessmentRepository;
     private final MistakeRepository mistakeRepository;
     private final AiChatService aiChatService;
+    private final StreakService streakService;
     private final TransactionTemplate transactionTemplate;
 
     @Transactional
@@ -150,6 +151,7 @@ public class LevelTestService {
                 .toList());
 
         user.setCurrentLevel(result.level());
+        streakService.recordActivity(user);
 
         LocalDateTime endedAt = LocalDateTime.now();
         session.setEndedAt(endedAt);
