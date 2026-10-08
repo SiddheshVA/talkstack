@@ -108,7 +108,7 @@ public class DailyWordService {
                 SentenceCheckResult.class,
                 SentenceCheckResult::isComplete);
         log.info("Daily word {} practice checked by {}: correct={}, issues={}",
-                dailyWordId, reply.provider(), reply.value().isCorrect(), reply.value().issues().size());
+                dailyWordId, reply.model(), reply.value().isCorrect(), reply.value().issues().size());
 
         return transactionTemplate.execute(status -> savePractice(user.getId(), dailyWordId, sentence, reply.value()));
     }

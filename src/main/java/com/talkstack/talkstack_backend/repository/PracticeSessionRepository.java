@@ -35,7 +35,7 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
      * statement replaces lock + re-check + update: it row-locks the session until commit, and
      * returns 0 if the session ended, hit the limit or is not this user's conversation.
      */
-    @Modifying
+    @Modifying(clearAutomatically = true) // later reads in the same transaction see the new state
     @Query("update PracticeSession s set s.userMessageCount = s.userMessageCount + 1 "
             + "where s.id = :id and s.user.id = :userId and s.mode = :mode "
             + "and s.endedAt is null and s.userMessageCount < :maxMessages")
@@ -47,7 +47,7 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
      * under the message limit and still in the state the answer was evaluated against (same main-question
      * count and pending-question type). Returns 0 otherwise, e.g. when another answer was saved first.
      */
-    @Modifying
+    @Modifying(clearAutomatically = true) // later reads in the same transaction see the new state
     @Query("update PracticeSession s set s.userMessageCount = s.userMessageCount + 1, "
             + "s.mainQuestionsAnswered = :newMainAnswered, s.lastQuestionFollowUp = :nextIsFollowUp, "
             + "s.followUpsInRow = :followUpsInRow "

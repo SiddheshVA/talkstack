@@ -159,7 +159,7 @@ public class ConversationService {
                 ConversationScoreResult.class,
                 ConversationScoreResult::isComplete);
         ConversationScoreResult score = scored.value();
-        log.info("Conversation {} scored by {}", sessionId, scored.provider());
+        log.info("Conversation {} scored by {}", sessionId, scored.model());
 
         return transactionTemplate.execute(status -> {
             PracticeSession locked = turns.findSession(sessionId, user.getId(), SessionMode.CONVERSATION, true, NOT_FOUND);
@@ -172,6 +172,7 @@ public class ConversationService {
             locked.setStrengths(PracticeTurnSupport.cleanItems(score.strengths()));
             locked.setWeaknesses(PracticeTurnSupport.cleanItems(score.weaknesses()));
             locked.setScoringProvider(scored.provider());
+            locked.setScoringModel(scored.model());
             locked.setFillerWordCount(turns.fillerWordCount(userMessages));
             locked.setWordsPerMinute(turns.wordsPerMinute(userMessages));
             turns.close(locked);

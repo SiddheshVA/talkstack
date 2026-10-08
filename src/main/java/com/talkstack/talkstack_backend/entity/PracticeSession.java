@@ -84,6 +84,9 @@ public class PracticeSession {
     @Enumerated(EnumType.STRING)
     private AiProvider scoringProvider;
 
+    // The exact model that scored the session, e.g. openai/gpt-oss-120b
+    private String scoringModel;
+
     // ---- interview sessions only ----
 
     @Enumerated(EnumType.STRING)

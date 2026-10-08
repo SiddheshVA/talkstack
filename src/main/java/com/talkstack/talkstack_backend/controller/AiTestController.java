@@ -23,6 +23,6 @@ public class AiTestController {
     @PostMapping("/test")
     public AiTestResponse test(@Valid @RequestBody AiTestRequest request) {
         AiReply reply = aiChatService.chat(SystemPrompts.TEST_COACH, request.message());
-        return new AiTestResponse(reply.text(), reply.provider());
+        return new AiTestResponse(reply.text(), reply.provider(), reply.model());
     }
 }

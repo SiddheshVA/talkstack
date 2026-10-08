@@ -149,7 +149,7 @@ public class InterviewService {
         int followUpsInRow = nextIsFollowUp ? session.getFollowUpsInRow() + 1 : 0;
         String nextQuestion = result.nextQuestion().trim();
         log.info("Interview {} answer to main question {} scored {}/10 by {}; next: {}", sessionId, currentMain,
-                result.evaluation().contentScore(), reply.provider(),
+                result.evaluation().contentScore(), reply.model(),
                 complete ? "closing" : nextIsFollowUp ? "follow-up" : "main question " + (newMainAnswered + 1));
 
         List<AiMistake> corrections = turns.nonOverlapping(text, result.corrections());
@@ -161,6 +161,7 @@ public class InterviewService {
         answer.setContentFeedback(evaluation.contentFeedback().trim());
         answer.setCommunicationFeedback(trimOrNull(evaluation.communicationFeedback()));
         answer.setImprovedAnswer(evaluation.improvedAnswer().trim());
+        answer.setEvaluationModel(reply.model());
         SessionMessage next = turns.message(null, MessageSender.AI, nextQuestion, null);
         next.setFollowUp(complete ? null : nextIsFollowUp);
 
@@ -214,7 +215,7 @@ public class InterviewService {
                 InterviewScoreResult.class,
                 InterviewScoreResult::isComplete);
         InterviewScoreResult score = scored.value();
-        log.info("Interview {} scored by {}", sessionId, scored.provider());
+        log.info("Interview {} scored by {}", sessionId, scored.model());
 
         return transactionTemplate.execute(status -> {
             PracticeSession locked = turns.findSession(sessionId, user.getId(), SessionMode.INTERVIEW, true, NOT_FOUND);
@@ -229,6 +230,7 @@ public class InterviewService {
             locked.setWeaknesses(PracticeTurnSupport.cleanItems(score.weaknesses()));
             locked.setImprovementTips(PracticeTurnSupport.cleanItems(score.improvementTips()).stream().limit(3).toList());
             locked.setScoringProvider(scored.provider());
+            locked.setScoringModel(scored.model());
             locked.setFillerWordCount(turns.fillerWordCount(answers));
             locked.setWordsPerMinute(turns.wordsPerMinute(answers));
             turns.close(locked);

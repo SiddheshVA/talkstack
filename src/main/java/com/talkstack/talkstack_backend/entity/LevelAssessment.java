@@ -61,6 +61,9 @@ public class LevelAssessment {
     @Enumerated(EnumType.STRING)
     private AiProvider provider;
 
+    // The exact model that graded it, e.g. openai/gpt-oss-120b
+    private String gradingModel;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime assessedAt;

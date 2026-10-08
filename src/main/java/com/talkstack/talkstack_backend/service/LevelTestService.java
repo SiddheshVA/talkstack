@@ -89,7 +89,7 @@ public class LevelTestService {
                 buildAssessmentPrompt(answers),
                 LevelAssessmentResult.class,
                 LevelAssessmentResult::isComplete);
-        log.info("Level test session {} assessed as {} by {}", sessionId, reply.value().level(), reply.provider());
+        log.info("Level test session {} assessed as {} by {}", sessionId, reply.value().level(), reply.model());
 
         return transactionTemplate.execute(status -> saveResult(user.getId(), sessionId, answers, reply));
     }
@@ -136,6 +136,7 @@ public class LevelTestService {
                 .weaknesses(weaknesses)
                 .summary(summary)
                 .provider(reply.provider())
+                .gradingModel(reply.model())
                 .build());
 
         List<AiMistake> aiMistakes = validMistakes(result.mistakes());

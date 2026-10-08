@@ -51,6 +51,9 @@ public class SessionMessage {
     @Column(columnDefinition = "TEXT")
     private String improvedAnswer;
 
+    // On evaluated USER messages: the exact model that evaluated the answer
+    private String evaluationModel;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
