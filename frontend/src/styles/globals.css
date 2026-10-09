@@ -1,3 +1,306 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
-/* Design tokens, fonts and dark mode are added with the design system (docs/DESIGN.md) */
+/* Variable fonts, self-hosted (woff2, font-display: swap; unicode-range keeps downloads to the scripts used) */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* Dark mode follows the .dark class on <html> (set by ThemeProvider) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens (see docs/DESIGN.md). Every text/background pairing below meets WCAG AA (4.5:1 for text,
+ * 3:1 for control borders). Brand colours are not used for text: each has a "-strong" text shade. Light-mode
+ * coral/amber fills are under 3:1 on paper, so they never carry meaning alone (always with a label or value).
+ */
+:root {
+  /* Surfaces */
+  --background: #faf7f2; /* paper */
+  --surface: #ffffff;
+  --surface-muted: #f3eee6;
+  --surface-sunken: #ede7dd;
+  --foreground: #14161a; /* ink, 17:1 on paper */
+  --muted-foreground: #5b5f66; /* 6.0:1 on paper */
+  --subtle-foreground: #6b6f77; /* 4.7:1 on paper: placeholders, captions */
+  --border: #e7e0d5;
+  --border-strong: #d6cdbf;
+
+  /* Brand */
+  --coral: #ff5a36; /* speaking / mic actions; ink text on it 5.8:1 */
+  --coral-hover: #ff6d4d;
+  --coral-strong: #c2381a; /* coral text on paper 5.1:1 */
+  --coral-soft: #ffe8e1;
+  --teal: #0f9d8a; /* success graphics, AI voice */
+  --teal-strong: #0b7a6b; /* success text 4.9:1; white text on it 5.2:1 */
+  --teal-soft: #dff3ef;
+  --amber: #f59e0b; /* streak */
+  --amber-strong: #a15c07; /* 4.9:1 */
+  --amber-soft: #fdf0d6;
+  --danger: #c0362c; /* errors, 5.2:1 */
+  --danger-soft: #fdecea;
+  --info: #2f5fb3;
+  --info-soft: #e7eefa;
+
+  /* CEFR levels: cool to warm as the level rises (text 5.4:1+ on its tint) */
+  --level-a1: #4f5560;
+  --level-a1-soft: #eef0f3;
+  --level-a2: #1e5fa8;
+  --level-a2-soft: #e6f0fb;
+  --level-b1: #0b6e62;
+  --level-b1-soft: #e2f4f1;
+  --level-b2: #3f6b12;
+  --level-b2-soft: #eaf3dc;
+  --level-c1: #8a4b05;
+  --level-c1-soft: #fcefd9;
+  --level-c2: #a62d14;
+  --level-c2-soft: #fde7e1;
+
+  /* Charts */
+  --chart-1: #ff5a36;
+  --chart-2: #0f9d8a;
+  --chart-3: #f59e0b;
+  --chart-4: #3b6fd8;
+  --chart-5: #8b8f97;
+
+  /* shadcn/ui semantic names, mapped to the palette */
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-muted);
+  --accent: var(--surface-muted); /* shadcn "accent" = hover surface, not the brand accent */
+  --accent-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --input: #8c8478; /* form control borders: 3.7:1 on surface (WCAG 1.4.11) */
+  --ring: #c2381a;
+  --sidebar: #f5f1ea;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--foreground);
+  --sidebar-primary-foreground: var(--background);
+  --sidebar-accent: #ebe4d8;
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  --radius: 0.875rem;
+
+  /* Warm, soft shadows (ink-tinted, never grey-blue) */
+  --shadow-color: 25 20 14;
+  --shadow-xs: 0 1px 2px rgb(var(--shadow-color) / 0.05);
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 0.04), 0 4px 12px -6px rgb(var(--shadow-color) / 0.1);
+  --shadow-md: 0 1px 3px rgb(var(--shadow-color) / 0.05), 0 12px 32px -16px rgb(var(--shadow-color) / 0.18);
+  --shadow-lg: 0 2px 6px rgb(var(--shadow-color) / 0.05), 0 24px 56px -24px rgb(var(--shadow-color) / 0.28);
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #121417;
+  --surface: #1a1d22;
+  --surface-muted: #22262c;
+  --surface-sunken: #0d0f12;
+  --foreground: #f3eee6; /* 16:1 */
+  --muted-foreground: #a7abb3; /* 8.0:1 */
+  --subtle-foreground: #8b9099; /* 5.7:1 */
+  --border: #2a2f37;
+  --border-strong: #3a404a;
+
+  --coral: #ff6a47;
+  --coral-hover: #ff7f61;
+  --coral-strong: #ff8466; /* 7.7:1 */
+  --coral-soft: #3a1f19;
+  --teal: #2bc4ae;
+  --teal-strong: #4fd3bf; /* 10:1 */
+  --teal-soft: #13302c;
+  --amber: #f7b84a;
+  --amber-strong: #f7c46a;
+  --amber-soft: #33270f;
+  --danger: #ff7a70;
+  --danger-soft: #3a1c1a;
+  --info: #8fb3f2;
+  --info-soft: #1b2638;
+
+  --level-a1: #c3c8d1;
+  --level-a1-soft: #262a31;
+  --level-a2: #8dbaf0;
+  --level-a2-soft: #182638;
+  --level-b1: #5fd6c3;
+  --level-b1-soft: #12302c;
+  --level-b2: #a9d671;
+  --level-b2-soft: #1f2c12;
+  --level-c1: #f3bd6a;
+  --level-c1-soft: #33250f;
+  --level-c2: #ff9a80;
+  --level-c2-soft: #3a1d16;
+
+  --chart-1: #ff6a47;
+  --chart-2: #2bc4ae;
+  --chart-3: #f7b84a;
+  --chart-4: #7aa2f0;
+  --chart-5: #8b9099;
+
+  --input: #717782; /* 3.8:1 on surface */
+  --ring: #ff8466;
+  --sidebar: #15181c;
+  --sidebar-accent: #22262c;
+
+  --shadow-color: 0 0 0;
+  --shadow-xs: 0 1px 2px rgb(var(--shadow-color) / 0.3);
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 0.3), 0 4px 12px -6px rgb(var(--shadow-color) / 0.5);
+  --shadow-md: 0 1px 3px rgb(var(--shadow-color) / 0.3), 0 12px 32px -16px rgb(var(--shadow-color) / 0.6);
+  --shadow-lg: 0 2px 6px rgb(var(--shadow-color) / 0.3), 0 24px 56px -24px rgb(var(--shadow-color) / 0.7);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Bricolage Grotesque Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-coral: var(--coral);
+  --color-coral-hover: var(--coral-hover);
+  --color-coral-strong: var(--coral-strong);
+  --color-coral-soft: var(--coral-soft);
+  --color-teal: var(--teal);
+  --color-teal-strong: var(--teal-strong);
+  --color-teal-soft: var(--teal-soft);
+  --color-amber: var(--amber);
+  --color-amber-strong: var(--amber-strong);
+  --color-amber-soft: var(--amber-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-level-a1: var(--level-a1);
+  --color-level-a1-soft: var(--level-a1-soft);
+  --color-level-a2: var(--level-a2);
+  --color-level-a2-soft: var(--level-a2-soft);
+  --color-level-b1: var(--level-b1);
+  --color-level-b1-soft: var(--level-b1-soft);
+  --color-level-b2: var(--level-b2);
+  --color-level-b2-soft: var(--level-b2-soft);
+  --color-level-c1: var(--level-c1);
+  --color-level-c1-soft: var(--level-c1-soft);
+  --color-level-c2: var(--level-c2);
+  --color-level-c2-soft: var(--level-c2-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: calc(var(--radius) - 2px);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 10px);
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01'; /* Inter: single-storey a, open digits */
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight text-balance;
+    font-variation-settings: 'opsz' 48;
+  }
+
+  ::selection {
+    background: var(--coral-soft);
+    color: var(--foreground);
+  }
+
+  /* One visible focus style for keyboard users everywhere */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Small details: scores, levels, timestamps */
+  .text-data {
+    @apply font-mono tracking-tight tabular-nums;
+  }
+
+  /* Paper texture: a very faint dot grid for hero areas */
+  .paper-grid {
+    background-image: radial-gradient(rgb(var(--shadow-color) / 0.07) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
