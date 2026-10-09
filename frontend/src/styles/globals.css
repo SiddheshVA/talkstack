@@ -287,6 +287,15 @@
     @apply font-mono tracking-tight tabular-nums;
   }
 
+  /*
+   * "What you said" in a correction: still easy to read (ink at 80%, >= 9:1 in both modes), struck through
+   * in the error colour. Never grey-on-grey: the learner has to read what they said to learn from it.
+   */
+  .text-before {
+    @apply text-foreground/80 line-through decoration-danger decoration-[1.5px];
+    text-decoration-skip-ink: none;
+  }
+
   /* Paper texture: a very faint dot grid for hero areas */
   .paper-grid {
     background-image: radial-gradient(rgb(var(--shadow-color) / 0.07) 1px, transparent 1px);

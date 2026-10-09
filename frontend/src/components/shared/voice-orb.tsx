@@ -13,10 +13,11 @@ const STATE_LABELS: Record<VoiceOrbState, string> = {
 
 /** Single-hue gradients only: depth without a "purple gradient" look. */
 const LOOKS: Record<VoiceOrbState, { core: string; halo: string; glow: string }> = {
+  // Resting: ink (cream in dark mode) warmed with a touch of coral, so it reads as alive, not a plain ball
   idle: {
-    core: 'radial-gradient(circle at 34% 28%, color-mix(in oklab, var(--foreground) 72%, var(--background)) 0%, var(--foreground) 62%)',
-    halo: 'color-mix(in oklab, var(--foreground) 14%, transparent)',
-    glow: 'color-mix(in oklab, var(--foreground) 10%, transparent)',
+    core: 'radial-gradient(circle at 34% 28%, color-mix(in oklab, color-mix(in oklab, var(--foreground) 70%, var(--background)) 80%, var(--coral)) 0%, color-mix(in oklab, var(--foreground) 93%, var(--coral)) 60%, var(--foreground) 100%)',
+    halo: 'color-mix(in oklab, var(--coral) 13%, transparent)',
+    glow: 'color-mix(in oklab, var(--coral) 9%, transparent)',
   },
   listening: {
     core: 'radial-gradient(circle at 34% 28%, var(--coral-hover) 0%, var(--coral) 48%, var(--coral-strong) 100%)',

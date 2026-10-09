@@ -33,7 +33,15 @@ Use the Tailwind class, never a raw hex value in components.
 Each brand colour has three steps: the fill (`coral`), a text shade (`coral-strong`) and a tint (`coral-soft`).
 
 **Meaning is fixed:** coral = *you* are speaking; teal = success or the *coach* is speaking; amber = streak.
-Don't use coral for generic "primary" buttons. The main call to action is ink (`variant="primary"`).
+
+### Buttons: coral for speaking, ink for everything else
+
+- **Coral** (`variant="coral"`, ink text) is for the primary *speaking* action on a screen: start a
+  conversation, start an interview, start the level test, the microphone. If the button leads to the user
+  talking, it is coral. At most one coral button per view.
+- **Ink** (`variant="primary"`) is the main *neutral* action: continue, save, finish, sign up, go to the dashboard.
+- **Outline / ghost** for secondary actions next to either (e.g. "Practise today's words" beside "Start a
+  5-min conversation").
 
 ### CEFR levels
 
@@ -99,7 +107,7 @@ UI primitives in `src/components/ui/` (shadcn/ui on Radix, restyled with the tok
 
 | Component | Notes |
 | --- | --- |
-| `Button` | Variants `primary` (ink), `coral` (speaking/mic only), `secondary`, `outline`, `ghost`, `destructive`, `link`. Sizes `sm` `md` `lg` `icon` `icon-sm`. `loading` shows a spinner, keeps the width, sets `aria-busy` |
+| `Button` | Variants `primary` (ink, neutral main action), `coral` (primary speaking action: start conversation / interview / level test, mic; see Buttons), `secondary`, `outline`, `ghost`, `destructive`, `link`. Sizes `sm` `md` `lg` `icon` `icon-sm`. `loading` shows a spinner, keeps the width, sets `aria-busy` |
 | `Input` + `Field` | `Field` wires the label, hint and error (`aria-invalid`, `aria-describedby`). Errors show an icon and text, not just a red border |
 | `FormError` | Form-level error with `role="alert"` |
 | `Card` | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` |
@@ -111,12 +119,13 @@ UI primitives in `src/components/ui/` (shadcn/ui on Radix, restyled with the tok
 | `Skeleton` | Loading placeholder; give the container `aria-busy` |
 | Toast | `toast()` from `sonner`; `<Toaster />` is mounted once in `main.tsx` |
 | `Dialog` | Radix dialog: focus trap, Esc to close, labelled close button |
-| `CorrectionCard` | "You said" (struck through) → better version, with an optional note |
+| `CorrectionCard` | "You said" (struck through) → better version, with an optional note. "You said" text uses `.text-before`: ink at 80% with a solid danger-coloured strike (≥ 9:1 in both modes), never grey-on-grey, because the learner has to read it |
+| `AnswerInput` | Speak or type an answer: coral mic button driving the VoiceOrb, live transcript, editable text, type-instead toggle (remembered), character count with a gentle minimum hint, fallback when the browser has no speech recognition |
 | `VoiceOrb` | See below |
 
 ### VoiceOrb
 
-The signature element. States: `idle` (ink, slow breathing), `listening` (coral, the user speaks), `thinking` (ink with a rotating teal arc), `speaking` (teal, the coach speaks).
+The signature element. States: `idle` (ink warmed with a touch of coral, cream-peach in dark mode; slow breathing), `listening` (coral, the user speaks), `thinking` (ink with a rotating teal arc), `speaking` (teal, the coach speaks).
 Pass `level` (0–1, e.g. from `useMicLevel()`) to make the core follow the live microphone volume.
 It has `role="img"` with a state label and a polite live region, so screen readers hear state changes.
 

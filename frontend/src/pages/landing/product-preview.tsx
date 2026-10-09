@@ -50,8 +50,7 @@ function ConversationCard() {
       <div className="mt-5 flex flex-col gap-3 text-sm leading-relaxed">
         <Bubble from="coach">How did the release go yesterday?</Bubble>
         <Bubble from="user">
-          It went well! Yesterday we{' '}
-          <del className="text-muted-foreground decoration-danger/70 decoration-2">have deployed</del>{' '}
+          It went well! Yesterday we <del className="text-before">have deployed</del>{' '}
           <ins className="rounded-md bg-teal-soft px-1 py-0.5 font-medium text-teal-strong no-underline">
             deployed
           </ins>{' '}

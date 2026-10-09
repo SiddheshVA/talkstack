@@ -21,9 +21,9 @@ export function CorrectionCard({ original, corrected, note, className }: Correct
         <Sparkles className="size-3.5 text-coral-strong" aria-hidden="true" />
         Gentle correction
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm">
         <span className="sr-only">You said: </span>
-        <span className="line-through decoration-danger/60 decoration-1">{original}</span>
+        <span className="text-before">{original}</span>
       </p>
       <p className="flex items-start gap-2 text-sm font-medium text-foreground">
         <ArrowRight className="mt-0.5 size-4 shrink-0 text-teal-strong" aria-hidden="true" />

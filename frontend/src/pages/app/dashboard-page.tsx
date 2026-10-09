@@ -1,21 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { BookOpenText, Clock, CloudOff, Flame, LineChart, MessagesSquare } from 'lucide-react'
+import { BookOpenText, Clock, CloudOff, Flame, Gauge, MessagesSquare } from 'lucide-react'
+import { Link } from 'react-router'
 import { dashboardApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/query-client'
+import type { DashboardSummary } from '@/api/types'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/shared/empty-state'
-import { Button } from '@/components/ui/button'
 import { LevelBadge } from '@/components/shared/level-badge'
-import { LEVEL_NAMES } from '@/api/types'
-import { PageHeader } from '@/components/shared/page-header'
 import { ProgressRing } from '@/components/shared/progress-ring'
 import { StatTile } from '@/components/shared/stat-tile'
-
-function greeting() {
-  const hour = new Date().getHours()
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
-}
+import { TodaysWordsCard, TopMistakesCard, WeakAreasCard } from '@/features/dashboard/dashboard-cards'
+import { TodayHero } from '@/features/dashboard/today-hero'
 
 export function DashboardPage() {
   const summary = useQuery({
@@ -36,15 +34,9 @@ export function DashboardPage() {
   }
 
   const data = summary.data
-  const firstName = data.name.split(' ')[0] ?? data.name
-  const progress = data.levelProgress
-
   return (
-    <>
-      <PageHeader
-        title={`${greeting()}, ${firstName}`}
-        description="Here’s where your English stands today."
-      />
+    <div className="flex flex-col gap-6">
+      <TodayHero summary={data} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile
@@ -56,82 +48,118 @@ export function DashboardPage() {
           hint={`Longest: ${data.streak.longestStreak}`}
         />
         <StatTile
-          label="Words today"
-          value={`${data.today.dailyWordsLearned}/${data.today.dailyWordsGoal}`}
-          icon={BookOpenText}
-          tone="teal"
-          hint={`${data.totals.wordsLearned} learned in total`}
-        />
-        <StatTile
           label="This week"
           value={Math.round(data.thisWeek.practiceMinutes)}
           unit="min"
           icon={Clock}
-          hint={`${data.thisWeek.sessions} sessions`}
+          hint={`${data.thisWeek.sessions} ${data.thisWeek.sessions === 1 ? 'session' : 'sessions'}`}
         />
         <StatTile
-          label="All sessions"
+          label="Words"
+          value={data.totals.wordsLearned}
+          icon={BookOpenText}
+          tone="teal"
+          hint="Learned in total"
+        />
+        <StatTile
+          label="Sessions"
           value={data.totals.sessions}
           icon={MessagesSquare}
-          hint={`${data.totals.interviewsCompleted} interviews completed`}
+          hint={`${data.totals.interviewsCompleted} ${data.totals.interviewsCompleted === 1 ? 'interview' : 'interviews'}`}
         />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Card className="items-center text-center">
-          <CardHeader className="items-center">
-            <CardTitle>Level progress</CardTitle>
-            <CardDescription>
-              {progress?.nextLevel
-                ? `${progress.pointsToNextLevel} points to ${progress.nextLevel}`
-                : data.currentLevel
-                  ? 'Top level reached'
-                  : ''}
-            </CardDescription>
-          </CardHeader>
-          <ProgressRing
-            value={progress?.progressPercent ?? 0}
-            size={136}
-            strokeWidth={10}
-            tone="teal"
-            label={progress?.nextLevel ? `Progress to ${progress.nextLevel}` : 'Level progress'}
-          >
-            <div className="flex flex-col items-center gap-1">
-              <LevelBadge level={data.currentLevel} />
-              <span className="text-data text-sm text-muted-foreground">
-                {Math.round(progress?.progressPercent ?? 0)}%
-              </span>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <TodaysWordsCard />
+        </div>
+        <LevelProgressCard summary={data} />
+        <div className="lg:col-span-2">
+          <TopMistakesCard />
+        </div>
+        <WeakAreasCard />
+      </div>
+    </div>
+  )
+}
+
+function LevelProgressCard({ summary }: { summary: DashboardSummary }) {
+  const progress = summary.levelProgress
+  const percent = Math.round(progress?.progressPercent ?? 0)
+  return (
+    <Card className="gap-5">
+      <CardHeader>
+        <CardTitle>Level progress</CardTitle>
+        <CardDescription>
+          {progress?.nextLevel
+            ? `${Math.ceil(progress.pointsToNextLevel ?? 0)} points to ${progress.nextLevel} · based on ${progress.basedOnScores} ${progress.basedOnScores === 1 ? 'result' : 'results'}`
+            : summary.currentLevel
+              ? 'Top level reached'
+              : 'Take the level test to begin'}
+        </CardDescription>
+      </CardHeader>
+      <div className="flex justify-center">
+        <ProgressRing
+          value={percent}
+          size={136}
+          strokeWidth={10}
+          tone="teal"
+          label={progress?.nextLevel ? `Progress to ${progress.nextLevel}` : 'Level progress'}
+        >
+          <div className="flex flex-col items-center gap-1">
+            <LevelBadge level={summary.currentLevel} />
+            <span className="text-data text-sm text-muted-foreground">{percent}%</span>
+          </div>
+        </ProgressRing>
+      </div>
+      {summary.latestAssessment && (
+        <dl className="flex flex-col gap-2.5 border-t border-border pt-4">
+          {(
+            [
+              ['Fluency', summary.latestAssessment.fluencyScore],
+              ['Grammar', summary.latestAssessment.grammarScore],
+              ['Vocabulary', summary.latestAssessment.vocabularyScore],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="grid grid-cols-[6rem_1fr_2rem] items-center gap-3 text-sm">
+              <dt>{label}</dt>
+              <dd className="h-2 rounded-full bg-surface-sunken" aria-hidden="true">
+                <span className="block h-full rounded-full bg-teal" style={{ width: `${value ?? 0}%` }} />
+              </dd>
+              <dd className="text-data text-right text-muted-foreground">
+                {value === null ? '—' : Math.round(value)}
+              </dd>
             </div>
-          </ProgressRing>
-          <p className="text-sm text-muted-foreground">
-            {data.currentLevel ? LEVEL_NAMES[data.currentLevel] : 'No level yet'}
-          </p>
-        </Card>
-
-        <EmptyState
-          icon={LineChart}
-          title="Your progress chart starts here"
-          description="Fluency, grammar and vocabulary scores appear after your first conversation or interview."
-          className="h-full"
-        />
-      </div>
-    </>
+          ))}
+          <p className="text-xs text-subtle-foreground">From your latest level test</p>
+        </dl>
+      )}
+      {summary.levelRecheckDue && (
+        <div className="flex flex-col items-center gap-2 text-center">
+          <Badge variant="coral">Weekly check due</Badge>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/app/level-test">
+              <Gauge aria-hidden="true" /> Check my level
+            </Link>
+          </Button>
+        </div>
+      )}
+    </Card>
   )
 }
 
 function DashboardSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading your dashboard">
-      <Skeleton className="mb-3 h-10 w-72" />
-      <Skeleton className="mb-8 h-5 w-96 max-w-full" />
+    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading your dashboard">
+      <Skeleton className="h-56 rounded-3xl" />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-36 rounded-2xl" />
+          <Skeleton key={i} className="h-32 rounded-2xl" />
         ))}
       </div>
-      <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_2fr]">
-        <Skeleton className="h-72 rounded-2xl" />
-        <Skeleton className="h-72 rounded-2xl" />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Skeleton className="h-80 rounded-2xl lg:col-span-2" />
+        <Skeleton className="h-80 rounded-2xl" />
       </div>
     </div>
   )

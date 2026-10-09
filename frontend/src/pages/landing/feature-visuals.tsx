@@ -60,11 +60,10 @@ export function ConversationVisual() {
         <span className="mb-2 block text-xs font-medium text-coral-strong">2 small fixes</span>
         <ul className="flex flex-col gap-1.5">
           <li>
-            <span className="text-muted-foreground line-through">went good</span> → <strong>went well</strong>
+            <span className="text-before">went good</span> → <strong>went well</strong>
           </li>
           <li>
-            <span className="text-muted-foreground line-through">explained about</span> →{' '}
-            <strong>explained</strong>
+            <span className="text-before">explained about</span> → <strong>explained</strong>
           </li>
         </ul>
       </div>
