@@ -33,7 +33,7 @@ export function ProductPreview() {
 
 function ConversationCard() {
   return (
-    <div className="rounded-3xl border border-border bg-surface p-5 shadow-lg sm:p-6 lg:ml-10 lg:pb-16">
+    <div className="rounded-3xl border border-border bg-surface p-5 pb-12 shadow-lg sm:p-6 sm:pb-12 lg:ml-10 lg:pb-16">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <VoiceOrb state="speaking" size={40} label="" />

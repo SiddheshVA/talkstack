@@ -46,7 +46,7 @@ export function DashboardPage() {
         description="Here’s where your English stands today."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile
           label="Streak"
           value={data.streak.displayStreak}
@@ -83,7 +83,7 @@ export function DashboardPage() {
             <CardTitle>Level progress</CardTitle>
             <CardDescription>
               {progress?.nextLevel
-                ? `Towards ${progress.nextLevel}`
+                ? `${progress.pointsToNextLevel} points to ${progress.nextLevel}`
                 : data.currentLevel
                   ? 'Top level reached'
                   : ''}
@@ -98,7 +98,7 @@ export function DashboardPage() {
           >
             <div className="flex flex-col items-center gap-1">
               <LevelBadge level={data.currentLevel} />
-              <span className="text-data text-xs text-muted-foreground">
+              <span className="text-data text-sm text-muted-foreground">
                 {Math.round(progress?.progressPercent ?? 0)}%
               </span>
             </div>
@@ -124,7 +124,7 @@ function DashboardSkeleton() {
     <div aria-busy="true" aria-label="Loading your dashboard">
       <Skeleton className="mb-3 h-10 w-72" />
       <Skeleton className="mb-8 h-5 w-96 max-w-full" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-36 rounded-2xl" />
         ))}

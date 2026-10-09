@@ -18,7 +18,7 @@ export function AuthLayout({ title, description, children, footer }: AuthLayoutP
         <Link to="/" className="w-fit rounded-lg" aria-label="TalkStack home">
           <Logo />
         </Link>
-        <main className="flex flex-1 items-center justify-center py-10">
+        <main className="flex flex-1 items-start justify-center pt-12 pb-10 sm:items-center sm:py-10">
           <div className="flex w-full max-w-sm flex-col gap-8">
             <div className="flex flex-col gap-2">
               <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>

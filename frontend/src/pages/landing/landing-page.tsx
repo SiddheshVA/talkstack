@@ -214,14 +214,18 @@ export function LandingPage() {
 
         {/* Final call to action */}
         <section className="px-4 py-20 sm:px-6 lg:py-28">
-          <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 rounded-3xl bg-foreground px-6 py-16 text-center text-background sm:py-20">
+          <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 rounded-3xl bg-foreground px-6 py-16 text-center text-background sm:py-20 dark:border dark:border-border dark:bg-surface dark:text-foreground">
             <h2 className="max-w-2xl text-4xl font-semibold sm:text-5xl">
               Your next interview is a conversation. Practise it today.
             </h2>
-            <p className="max-w-xl text-lg text-background/75">
+            <p className="max-w-xl text-lg text-background/75 dark:text-muted-foreground">
               Take the level test, then build a daily habit you can keep.
             </p>
-            <Button asChild size="lg" className="bg-background text-foreground hover:bg-background/90">
+            <Button
+              asChild
+              size="lg"
+              className="bg-background text-foreground hover:bg-background/90 dark:bg-foreground dark:text-background dark:hover:bg-foreground/90"
+            >
               <Link to={signedIn ? '/app' : '/register'}>
                 {signedIn ? 'Continue practising' : 'Start free'} <ArrowRight aria-hidden="true" />
               </Link>
@@ -263,7 +267,7 @@ interface FeatureRowProps {
 function FeatureRow({ icon: Icon, eyebrow, title, text, visual, reversed = false }: FeatureRowProps) {
   return (
     <motion.article
-      className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16"
+      className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-16"
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}

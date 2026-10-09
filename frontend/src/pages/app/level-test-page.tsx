@@ -1,7 +1,6 @@
-import { CheckCircle2, Clock, Lock, PenLine, Sparkles } from 'lucide-react'
+import { CheckCircle2, Clock, Lock, PenLine } from 'lucide-react'
 import { CEFR_LEVELS } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { LevelBadge } from '@/components/shared/level-badge'
 import { PageHeader } from '@/components/shared/page-header'
@@ -39,7 +38,7 @@ export function LevelTestPage() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -88,14 +87,21 @@ export function LevelTestPage() {
             </div>
           </Card>
 
-          <Card className="gap-3 bg-surface-muted shadow-none">
-            <div className="flex flex-col gap-1.5">
-              <Button size="lg" disabled className="w-full">
-                <PenLine aria-hidden="true" /> Start the level test
-              </Button>
-              <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                <Sparkles className="size-3.5" aria-hidden="true" /> The test opens in the next update.
-              </p>
+          {/* Placeholder: a calm "coming soon" note instead of a dead button */}
+          <Card className="gap-3 border-dashed border-border-strong bg-surface-muted/60 shadow-none">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface text-foreground shadow-xs">
+                <PenLine className="size-5" aria-hidden="true" />
+              </span>
+              <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-heading font-semibold">The test opens here</p>
+                  <Badge variant="info">Coming soon</Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  It arrives in the next update. You’ll start it right from this page.
+                </p>
+              </div>
             </div>
             {firstTest && (
               <p className="flex items-start gap-2 text-sm text-muted-foreground">

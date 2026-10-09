@@ -91,13 +91,14 @@ export function AppShell() {
           </NavLink>
           <div className="flex items-center gap-2">
             <LevelBadge level={level} size="sm" />
-            <span
-              className="inline-flex h-6 items-center gap-1 rounded-full bg-amber-soft px-2 text-xs font-medium text-amber-strong"
-              aria-label={`${streak}-day streak`}
-            >
-              <Flame className="size-3.5" aria-hidden="true" />
-              <span className="text-data">{streak}</span>
-            </span>
+            {/* Only a running streak earns header space; a zero would be clutter */}
+            {streak > 0 && (
+              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-amber-soft px-2 text-xs font-medium text-amber-strong">
+                <Flame className="size-3.5" aria-hidden="true" />
+                <span className="text-data">{streak}</span>
+                <span className="sr-only">-day streak</span>
+              </span>
+            )}
             {user && <UserMenu user={user} variant="compact" />}
           </div>
         </header>
@@ -162,10 +163,16 @@ function StreakLine({ streak }: { streak: number }) {
       </span>
       <div className="flex flex-col">
         <span className="text-sm font-medium">
-          <span className="text-data">{streak}</span>-day streak
+          {streak > 0 ? (
+            <>
+              <span className="text-data">{streak}</span>-day streak
+            </>
+          ) : (
+            'No streak yet'
+          )}
         </span>
         <span className="text-xs text-muted-foreground">
-          {streak > 0 ? 'Practise today to keep it' : 'Practise today to start one'}
+          {streak > 0 ? 'Practise today to keep it' : 'Start one today'}
         </span>
       </div>
     </div>

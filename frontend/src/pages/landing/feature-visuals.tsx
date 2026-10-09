@@ -53,7 +53,7 @@ export function ConversationVisual() {
         <span className="mb-1 block text-xs font-medium text-teal-strong">Coach</span>
         How did your stand-up go this morning?
       </div>
-      <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-md bg-foreground px-4 py-3 text-sm text-background shadow-xs">
+      <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-md bg-coral-soft px-4 py-3 text-sm shadow-xs">
         It went good. I explained about the bug I fixed yesterday.
       </div>
       <div className="max-w-[85%] rounded-2xl border border-border bg-surface px-4 py-3 text-sm shadow-md">

@@ -96,6 +96,8 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - API client: JWT in localStorage (talkstack.token) on every request; a 401 with a token clears it and goes to /login; ApiError.fieldErrors map onto form fields (features/auth/use-auth-form.ts)
 - Use the design tokens from docs/DESIGN.md (Tailwind classes like bg-surface, text-coral-strong); no raw hex colours in components
 - Accessibility: visible focus, aria-label on icon-only buttons, colour never the only signal, respect prefers-reduced-motion
+- Routing (src/App.tsx): every page is a lazy route (own chunk; keep the main bundle well under 500 kB). RequireAuth is the only redirect to /login (it passes `from` and, after a 401, `sessionExpired`); GuestOnly is the only redirect after login/register (back to `from`, else /app); RequireLevel sends users without a level to /app/level-test. Pages never navigate after auth themselves, so redirects can't race
+- Screenshots of the main screens (1440px and 390px, light and dark) live in docs/screenshots/; refresh them when a screen changes visibly
 
 ## Current progress
 - [x] Spring Boot project created
@@ -112,4 +114,6 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - [x] Dashboard APIs: /api/dashboard summary, progress, mistakes, fluency, interviews, weak-areas (range=30d|90d|all)
 - [x] Backend wrap-up: abandoned-session job, filler words per message, Swagger UI (dev profile), docs/API.md
 - [x] Monorepo: backend/ + frontend/ with root CLAUDE.md and docs/
-- [ ] React frontend
+- [ ] React frontend (in progress)
+  - Done: scaffold (Vite, TS strict, Tailwind, TanStack Query, generated API types, API client), design system (docs/DESIGN.md, /dev, /dev/orb), landing page, register / login with session-expiry flow, app shell (sidebar + mobile bottom nav, level and streak, user menu with dark mode), protected routes and level gate, 404 / route error pages, dashboard summary tiles
+  - Left: level test flow, daily words, conversation, interview, mistake book, full dashboard (charts from /api/dashboard/*), voice input/output (Web Speech API) driving the VoiceOrb
