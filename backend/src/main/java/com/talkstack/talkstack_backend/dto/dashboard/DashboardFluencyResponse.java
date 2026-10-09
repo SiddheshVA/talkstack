@@ -1,11 +1,13 @@
 package com.talkstack.talkstack_backend.dto.dashboard;
 
+import org.jspecify.annotations.Nullable;
+
 import java.time.LocalDate;
 import java.util.List;
 
 public record DashboardFluencyResponse(
         String range,
-        LocalDate from,
+        @Nullable LocalDate from,
         LocalDate to,
         // Average filler words per finished conversation / interview, per day
         List<SessionPoint> fillersPerSession,
@@ -17,7 +19,7 @@ public record DashboardFluencyResponse(
 ) {
     public record SessionPoint(
             LocalDate date,
-            Double value,
+            @Nullable Double value,
             long sessions
     ) {
     }

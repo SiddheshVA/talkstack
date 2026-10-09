@@ -3,6 +3,7 @@ package com.talkstack.talkstack_backend.dto;
 import com.talkstack.talkstack_backend.entity.LevelAssessment;
 import com.talkstack.talkstack_backend.entity.enums.AssessmentType;
 import com.talkstack.talkstack_backend.entity.enums.CefrLevel;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,13 +12,13 @@ public record LevelAssessmentResponse(
         Long id,
         CefrLevel level,
         AssessmentType type,
-        Double fluencyScore,
-        Double grammarScore,
-        Double vocabularyScore,
-        Double pronunciationScore,
+        @Nullable Double fluencyScore,
+        @Nullable Double grammarScore,
+        @Nullable Double vocabularyScore,
+        @Nullable Double pronunciationScore,
         List<String> strengths,
         List<String> weaknesses,
-        String summary,
+        @Nullable String summary,
         LocalDateTime assessedAt
 ) {
     public static LevelAssessmentResponse from(LevelAssessment assessment) {

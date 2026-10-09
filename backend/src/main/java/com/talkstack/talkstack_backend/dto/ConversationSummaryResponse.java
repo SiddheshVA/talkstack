@@ -1,6 +1,7 @@
 package com.talkstack.talkstack_backend.dto;
 
 import com.talkstack.talkstack_backend.entity.PracticeSession;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -10,17 +11,17 @@ public record ConversationSummaryResponse(
         String topic,
         boolean ended,
         LocalDateTime startedAt,
-        LocalDateTime endedAt,
-        Integer durationSeconds,
+        @Nullable LocalDateTime endedAt,
+        @Nullable Integer durationSeconds,
         long userMessageCount,
-        Double fluencyScore,
-        Double grammarScore,
-        Double vocabularyScore,
-        String summary,
+        @Nullable Double fluencyScore,
+        @Nullable Double grammarScore,
+        @Nullable Double vocabularyScore,
+        @Nullable String summary,
         List<String> strengths,
         List<String> weaknesses,
-        Integer fillerWordCount,
-        Double wordsPerMinute
+        @Nullable Integer fillerWordCount,
+        @Nullable Double wordsPerMinute
 ) {
     public static ConversationSummaryResponse from(PracticeSession session, long userMessageCount) {
         return new ConversationSummaryResponse(

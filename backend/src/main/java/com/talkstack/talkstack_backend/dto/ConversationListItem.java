@@ -1,6 +1,7 @@
 package com.talkstack.talkstack_backend.dto;
 
 import com.talkstack.talkstack_backend.entity.PracticeSession;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDateTime;
 
@@ -9,10 +10,10 @@ public record ConversationListItem(
         String topic,
         boolean ended,
         LocalDateTime startedAt,
-        Integer durationSeconds,
-        Double fluencyScore,
-        Double grammarScore,
-        Double vocabularyScore
+        @Nullable Integer durationSeconds,
+        @Nullable Double fluencyScore,
+        @Nullable Double grammarScore,
+        @Nullable Double vocabularyScore
 ) {
     public static ConversationListItem from(PracticeSession session) {
         return new ConversationListItem(

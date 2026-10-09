@@ -1,6 +1,7 @@
 package com.talkstack.talkstack_backend.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -12,7 +13,7 @@ import java.util.List;
 public record InterviewDetailResponse(
         InterviewSummaryResponse session,
         List<ConversationDetailResponse.MessageItem> messages,
-        List<InterviewAnswerReview> answers,
-        List<CorrectionItem> corrections
+        @Nullable List<InterviewAnswerReview> answers,
+        @Nullable List<CorrectionItem> corrections
 ) {
 }

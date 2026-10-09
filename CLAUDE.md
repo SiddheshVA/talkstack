@@ -74,7 +74,28 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - Each DB round trip to Neon costs ~60 ms (every query and every transaction commit). On hot paths (conversation turns): do all reads in one transaction, fetch related entities with join fetch, use getReferenceById instead of re-loading, and prefer one conditional UPDATE over lock + re-check + save
 
 ## Frontend (frontend/)
-- To be added: React + Vite + TypeScript
+
+### Commands (run from frontend/)
+- `npm install` – once
+- `npm run dev` – Vite on http://localhost:5173; /api is proxied to the backend on http://localhost:8080
+- `npm run check` – type-check + ESLint + Prettier check; `npm run format` fixes formatting
+- `npm run build` – type-check and production build into dist/
+- `npm run api:types` – regenerate src/api/schema.d.ts from the running backend (start it with the dev profile first); commit the result
+
+### Tech stack
+- React 19 + Vite + TypeScript (strict, noUncheckedIndexedAccess), React Router, TanStack Query, Tailwind CSS 4, shadcn/ui (Radix), Framer Motion, Recharts, lucide-react, sonner (toasts)
+- Fonts self-hosted via @fontsource-variable (Bricolage Grotesque, Inter, JetBrains Mono)
+
+### Structure (src/)
+- api/ – client.ts (fetch wrapper), endpoints.ts, types.ts (friendly names for generated types), schema.d.ts (generated, never edit), query-client.ts
+- components/ui/ – design-system primitives (shadcn-based); components/shared/ – app-level components (VoiceOrb, LevelBadge, StatTile, ...)
+- features/ – feature logic grouped by feature; pages/ – route components; hooks/; lib/; styles/globals.css (design tokens)
+
+### Rules
+- API types come from the generated schema (src/api/types.ts), never hand-written copies of backend DTOs
+- API client: JWT in localStorage (talkstack.token) on every request; a 401 with a token clears it and goes to /login; ApiError.fieldErrors map onto form fields (features/auth/use-auth-form.ts)
+- Use the design tokens from docs/DESIGN.md (Tailwind classes like bg-surface, text-coral-strong); no raw hex colours in components
+- Accessibility: visible focus, aria-label on icon-only buttons, colour never the only signal, respect prefers-reduced-motion
 
 ## Current progress
 - [x] Spring Boot project created

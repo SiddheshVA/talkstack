@@ -4,6 +4,7 @@ import com.talkstack.talkstack_backend.entity.PracticeSession;
 import com.talkstack.talkstack_backend.entity.enums.InterviewDifficulty;
 import com.talkstack.talkstack_backend.entity.enums.InterviewMode;
 import com.talkstack.talkstack_backend.entity.enums.RoundType;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,18 +22,18 @@ public record InterviewSummaryResponse(
         int mainQuestionsAnswered,
         boolean ended,
         LocalDateTime startedAt,
-        LocalDateTime endedAt,
-        Integer durationSeconds,
-        Double contentScore,
-        Double fluencyScore,
-        Double grammarScore,
-        Double vocabularyScore,
-        String summary,
+        @Nullable LocalDateTime endedAt,
+        @Nullable Integer durationSeconds,
+        @Nullable Double contentScore,
+        @Nullable Double fluencyScore,
+        @Nullable Double grammarScore,
+        @Nullable Double vocabularyScore,
+        @Nullable String summary,
         List<String> strengths,
         List<String> weaknesses,
         List<String> improvementTips,
-        Integer fillerWordCount,
-        Double wordsPerMinute
+        @Nullable Integer fillerWordCount,
+        @Nullable Double wordsPerMinute
 ) {
     public static InterviewSummaryResponse from(PracticeSession s) {
         return new InterviewSummaryResponse(

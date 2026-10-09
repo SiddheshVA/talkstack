@@ -5,6 +5,7 @@ import com.talkstack.talkstack_backend.entity.Word;
 import com.talkstack.talkstack_backend.entity.enums.CefrLevel;
 import com.talkstack.talkstack_backend.entity.enums.DailyWordStatus;
 import com.talkstack.talkstack_backend.entity.enums.WordCategory;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -12,14 +13,14 @@ import java.time.LocalDateTime;
 public record DailyWordResponse(
         Long id,
         String word,
-        String meaning,
-        String exampleSentence,
-        CefrLevel level,
-        WordCategory category,
+        @Nullable String meaning,
+        @Nullable String exampleSentence,
+        @Nullable CefrLevel level,
+        @Nullable WordCategory category,
         LocalDate assignedDate,
         DailyWordStatus status,
-        String userSentence,
-        LocalDateTime learnedAt
+        @Nullable String userSentence,
+        @Nullable LocalDateTime learnedAt
 ) {
     public static DailyWordResponse from(UserDailyWord dailyWord) {
         Word word = dailyWord.getWord();

@@ -1,6 +1,7 @@
 package com.talkstack.talkstack_backend.dto.dashboard;
 
 import com.talkstack.talkstack_backend.entity.enums.RoundType;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -13,7 +14,7 @@ public record DashboardInterviewsResponse(
         List<Group> byRoundType,
         List<RecentInterview> recent,
         // Lowest average among round types with at least 2 scored interviews; null if none
-        Group weakestRoundType
+        @Nullable Group weakestRoundType
 ) {
     public record Group(
             String name,
@@ -27,7 +28,7 @@ public record DashboardInterviewsResponse(
             LocalDate date,
             String role,
             RoundType roundType,
-            Double contentScore
+            @Nullable Double contentScore
     ) {
     }
 }

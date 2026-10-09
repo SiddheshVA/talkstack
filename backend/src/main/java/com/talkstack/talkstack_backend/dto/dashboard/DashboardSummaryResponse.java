@@ -2,6 +2,7 @@ package com.talkstack.talkstack_backend.dto.dashboard;
 
 import com.talkstack.talkstack_backend.entity.enums.AssessmentType;
 import com.talkstack.talkstack_backend.entity.enums.CefrLevel;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -9,11 +10,11 @@ import java.util.Map;
 
 public record DashboardSummaryResponse(
         String name,
-        CefrLevel currentLevel,
+        @Nullable CefrLevel currentLevel,
         // No level yet: the frontend should send the user to the level test
         boolean levelTestRequired,
-        LatestAssessment latestAssessment,
-        LevelProgress levelProgress,
+        @Nullable LatestAssessment latestAssessment,
+        @Nullable LevelProgress levelProgress,
         // The latest assessment is 7 or more days old: prompt the weekly re-test
         boolean levelRecheckDue,
         Streak streak,
@@ -24,10 +25,10 @@ public record DashboardSummaryResponse(
     public record LatestAssessment(
             CefrLevel level,
             AssessmentType type,
-            Double fluencyScore,
-            Double grammarScore,
-            Double vocabularyScore,
-            Double pronunciationScore,
+            @Nullable Double fluencyScore,
+            @Nullable Double grammarScore,
+            @Nullable Double vocabularyScore,
+            @Nullable Double pronunciationScore,
             LocalDateTime assessedAt
     ) {
     }
@@ -40,11 +41,11 @@ public record DashboardSummaryResponse(
      */
     public record LevelProgress(
             CefrLevel currentLevel,
-            CefrLevel nextLevel,
+            @Nullable CefrLevel nextLevel,
             double averageScore,
             int basedOnScores,
             int bandStart,
-            Integer nextLevelStartsAt,
+            @Nullable Integer nextLevelStartsAt,
             double progressPercent,
             double pointsToNextLevel
     ) {
@@ -55,7 +56,7 @@ public record DashboardSummaryResponse(
             int displayStreak,
             int currentStreak,
             int longestStreak,
-            LocalDate lastActiveDate
+            @Nullable LocalDate lastActiveDate
     ) {
     }
 

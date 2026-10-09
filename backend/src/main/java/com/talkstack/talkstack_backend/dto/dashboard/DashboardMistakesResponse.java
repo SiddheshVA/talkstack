@@ -1,6 +1,7 @@
 package com.talkstack.talkstack_backend.dto.dashboard;
 
 import com.talkstack.talkstack_backend.entity.enums.MistakeType;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -8,7 +9,7 @@ import java.util.List;
 
 public record DashboardMistakesResponse(
         String range,
-        LocalDate from,
+        @Nullable LocalDate from,
         LocalDate to,
         // Every mistake type, including those with 0. Includes daily word practice mistakes
         List<TypeCount> byType,
@@ -28,7 +29,7 @@ public record DashboardMistakesResponse(
      */
     public record RepeatedMistake(
             String text,
-            String correctedText,
+            @Nullable String correctedText,
             MistakeType type,
             long count,
             LocalDateTime lastSeen

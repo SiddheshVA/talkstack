@@ -1,6 +1,7 @@
 package com.talkstack.talkstack_backend.dto.dashboard;
 
 import com.talkstack.talkstack_backend.entity.enums.CefrLevel;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.List;
 public record DashboardProgressResponse(
         String range,
         // null for range=all
-        LocalDate from,
+        @Nullable LocalDate from,
         LocalDate to,
         // Mean per day over conversations, interviews and level tests
         List<SkillPoint> skills,
@@ -21,9 +22,9 @@ public record DashboardProgressResponse(
 ) {
     public record SkillPoint(
             LocalDate date,
-            Double fluency,
-            Double grammar,
-            Double vocabulary
+            @Nullable Double fluency,
+            @Nullable Double grammar,
+            @Nullable Double vocabulary
     ) {
     }
 

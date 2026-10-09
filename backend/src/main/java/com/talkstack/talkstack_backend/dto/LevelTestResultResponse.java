@@ -3,6 +3,7 @@ package com.talkstack.talkstack_backend.dto;
 import com.talkstack.talkstack_backend.entity.enums.AssessmentType;
 import com.talkstack.talkstack_backend.entity.enums.CefrLevel;
 import com.talkstack.talkstack_backend.entity.enums.MistakeType;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -21,7 +22,7 @@ public record LevelTestResultResponse(
             Double fluency,
             Double grammar,
             Double vocabulary,
-            Double pronunciation
+            @Nullable Double pronunciation
     ) {
     }
 
@@ -29,7 +30,7 @@ public record LevelTestResultResponse(
             MistakeType type,
             String originalText,
             String correctedText,
-            String explanation
+            @Nullable String explanation
     ) {
     }
 }

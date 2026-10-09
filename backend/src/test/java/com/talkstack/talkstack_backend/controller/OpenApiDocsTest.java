@@ -46,6 +46,32 @@ class OpenApiDocsTest {
         }
 
         @Test
+        void responseFieldsAreRequiredAndOnlyNullableOnesAcceptNull() throws Exception {
+            JsonNode schemas = json(getJson("/v3/api-docs", null).andReturn()).get("components").get("schemas");
+
+            JsonNode user = schemas.get("UserResponse");
+            assertThat(user.get("required")).extracting(JsonNode::asString)
+                    .containsExactlyInAnyOrder("id", "name", "email", "currentLevel", "targetRole", "currentStreak");
+            assertThat(user.get("properties").get("email").get("type").asString()).isEqualTo("string");
+            assertThat(user.get("properties").get("currentLevel").get("type")).extracting(JsonNode::asString)
+                    .contains("string", "null");
+
+            // A nullable nested object becomes anyOf [ref, null]
+            JsonNode latest = schemas.get("DashboardSummaryResponse").get("properties").get("latestAssessment");
+            assertThat(latest.get("anyOf")).hasSize(2);
+
+            // @JsonInclude(NON_NULL): nullable fields may be absent, so they are not required
+            JsonNode answer = schemas.get("InterviewAnswerResponse");
+            assertThat(answer.get("required")).extracting(JsonNode::asString)
+                    .contains("nextQuestion", "isFollowUp", "interviewComplete")
+                    .doesNotContain("evaluation", "corrections");
+
+            // Request DTOs keep the validation-based rules
+            assertThat(schemas.get("InterviewStartRequest").get("required")).extracting(JsonNode::asString)
+                    .doesNotContain("questionCount", "projectContext");
+        }
+
+        @Test
         void swaggerUiIsServed() throws Exception {
             getJson("/swagger-ui.html", null).andExpect(status().is3xxRedirection());
             getJson("/swagger-ui/index.html", null).andExpect(status().isOk());
