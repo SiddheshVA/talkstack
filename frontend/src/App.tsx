@@ -1,50 +1,114 @@
-import { createBrowserRouter, Link, RouterProvider } from 'react-router'
-import { Button } from '@/components/ui/button'
-import { Logo } from '@/components/shared/logo'
-import { VoiceOrb } from '@/components/shared/voice-orb'
-import { NotFoundPage } from '@/pages/not-found-page'
+import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
+import { AuthProvider } from '@/features/auth/auth-provider'
+import { FullPageLoader, GuestOnly, RequireAuth, RequireLevel } from '@/features/auth/route-guards'
+import { RouteError } from '@/pages/route-error'
 
-/** Temporary home until the real screens land. */
-function HomePage() {
+function Root() {
   return (
-    <main className="paper-grid flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-4 text-center">
-      <Logo />
-      <VoiceOrb state="idle" size={140} />
-      <h1 className="max-w-md text-4xl font-semibold">Speak up. Mistakes welcome.</h1>
-      <p className="max-w-sm text-muted-foreground">
-        The screens are on their way. The design system is ready.
-      </p>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button asChild size="lg">
-          <Link to="/dev">See the components</Link>
-        </Button>
-        <Button asChild size="lg" variant="outline">
-          <Link to="/dev/orb">Meet the voice orb</Link>
-        </Button>
-      </div>
-    </main>
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
   )
 }
 
-/** Shown while a lazy route's code loads on first visit. */
-function RouteLoading() {
-  return <div className="min-h-dvh bg-background" role="status" aria-label="Loading" />
-}
-
+/*
+ * Route-level code splitting: every page is its own chunk, loaded by the router before it navigates
+ * (so the current page stays on screen instead of flashing a fallback). Only the guards stay in the main bundle.
+ */
 const router = createBrowserRouter([
-  { path: '/', element: <HomePage /> },
-  // Dev-only reference pages, loaded on demand
   {
-    path: '/dev',
-    HydrateFallback: RouteLoading,
-    lazy: async () => ({ Component: (await import('@/pages/design/design-system-page')).DesignSystemPage }),
+    element: <Root />,
+    HydrateFallback: FullPageLoader,
+    errorElement: <RouteError />,
+    children: [
+      {
+        path: '/',
+        lazy: async () => ({ Component: (await import('@/pages/landing/landing-page')).LandingPage }),
+      },
+      {
+        element: <GuestOnly />,
+        children: [
+          {
+            path: '/login',
+            lazy: async () => ({ Component: (await import('@/pages/login-page')).LoginPage }),
+          },
+          {
+            path: '/register',
+            lazy: async () => ({ Component: (await import('@/pages/register-page')).RegisterPage }),
+          },
+        ],
+      },
+      {
+        path: '/app',
+        element: <RequireAuth />,
+        children: [
+          {
+            lazy: async () => ({ Component: (await import('@/features/app-shell/app-shell')).AppShell }),
+            children: [
+              {
+                path: 'level-test',
+                lazy: async () => ({
+                  Component: (await import('@/pages/app/level-test-page')).LevelTestPage,
+                }),
+              },
+              {
+                element: <RequireLevel />,
+                children: [
+                  {
+                    index: true,
+                    lazy: async () => ({
+                      Component: (await import('@/pages/app/dashboard-page')).DashboardPage,
+                    }),
+                  },
+                  {
+                    path: 'daily-words',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/app/placeholder-pages')).DailyWordsPage,
+                    }),
+                  },
+                  {
+                    path: 'conversation',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/app/placeholder-pages')).ConversationPage,
+                    }),
+                  },
+                  {
+                    path: 'interview',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/app/placeholder-pages')).InterviewPage,
+                    }),
+                  },
+                  {
+                    path: 'mistakes',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/app/placeholder-pages')).MistakesPage,
+                    }),
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      // Design-system reference pages
+      {
+        path: '/dev',
+        lazy: async () => ({
+          Component: (await import('@/pages/design/design-system-page')).DesignSystemPage,
+        }),
+      },
+      {
+        path: '/dev/orb',
+        lazy: async () => ({
+          Component: (await import('@/pages/design/voice-orb-demo-page')).VoiceOrbDemoPage,
+        }),
+      },
+      {
+        path: '*',
+        lazy: async () => ({ Component: (await import('@/pages/not-found-page')).NotFoundPage }),
+      },
+    ],
   },
-  {
-    path: '/dev/orb',
-    HydrateFallback: RouteLoading,
-    lazy: async () => ({ Component: (await import('@/pages/design/voice-orb-demo-page')).VoiceOrbDemoPage }),
-  },
-  { path: '*', element: <NotFoundPage /> },
 ])
 
 export function App() {

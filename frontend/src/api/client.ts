@@ -71,6 +71,8 @@ interface RequestOptions {
   body?: unknown
   query?: Query
   signal?: AbortSignal
+  /** false for the public auth endpoints: never send a (possibly stale) token there. */
+  auth?: boolean
 }
 
 const MESSAGES_BY_STATUS: Record<number, string> = {
@@ -81,9 +83,9 @@ const MESSAGES_BY_STATUS: Record<number, string> = {
 
 export async function request<T>(
   path: string,
-  { method = 'GET', body, query, signal }: RequestOptions = {},
+  { method = 'GET', body, query, signal, auth = true }: RequestOptions = {},
 ): Promise<T> {
-  const token = tokenStore.get()
+  const token = auth ? tokenStore.get() : null
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`

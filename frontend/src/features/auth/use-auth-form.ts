@@ -12,18 +12,25 @@ interface Options<K extends string> {
 
 /**
  * Form state with inline validation: a field is checked when it loses focus, and on every change after that
- * (or after the first submit). Server field errors land on the matching field and clear when it changes.
+ * (or after the first submit). Server field errors land on the matching field and stay until that field
+ * changes: re-checking on blur must not wipe them (the layout would jump under the user's next click).
  */
 export function useAuthForm<K extends string>({ initial, rules, submit, mapError }: Options<K>) {
   const [values, setValues] = useState(initial)
-  const [errors, setErrors] = useState<FieldErrors<K>>({})
+  const [clientErrors, setClientErrors] = useState<FieldErrors<K>>({})
+  const [serverErrors, setServerErrors] = useState<FieldErrors<K>>({})
   const [touched, setTouched] = useState<Partial<Record<K, boolean>>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const checkField = (name: K, value: string) => {
-    setErrors((current) => ({ ...current, [name]: rules[name](value) }))
+    setClientErrors((current) => ({ ...current, [name]: rules[name](value) }))
   }
+
+  // A client error (the input is invalid right now) wins over an older server message
+  const errors = Object.fromEntries(
+    (Object.keys(rules) as K[]).map((key) => [key, clientErrors[key] ?? serverErrors[key]]),
+  ) as FieldErrors<K>
 
   const field = (name: K) => ({
     name,
@@ -32,8 +39,9 @@ export function useAuthForm<K extends string>({ initial, rules, submit, mapError
       const value = event.target.value
       setValues((current) => ({ ...current, [name]: value }))
       setFormError(null)
+      if (serverErrors[name]) setServerErrors((current) => ({ ...current, [name]: undefined }))
       if (touched[name]) checkField(name, value)
-      else if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }))
+      else if (clientErrors[name]) setClientErrors((current) => ({ ...current, [name]: undefined }))
     },
     onBlur: () => {
       // Don't flag an empty field the user only tabbed through
@@ -48,7 +56,8 @@ export function useAuthForm<K extends string>({ initial, rules, submit, mapError
     const form = event.currentTarget // currentTarget is null after the await
     const found = validate(values, rules)
     setTouched(Object.fromEntries(Object.keys(rules).map((key) => [key, true])) as Record<K, boolean>)
-    setErrors(found)
+    setClientErrors(found)
+    setServerErrors({})
     if (Object.keys(found).length > 0) {
       focusFirstInvalid(form)
       return
@@ -64,7 +73,7 @@ export function useAuthForm<K extends string>({ initial, rules, submit, mapError
       }
       const mapped = mapError?.(error)
       if (error.hasFieldErrors || mapped) {
-        setErrors({ ...(error.fieldErrors as FieldErrors<K>), ...mapped })
+        setServerErrors({ ...(error.fieldErrors as FieldErrors<K>), ...mapped })
         queueMicrotask(() => focusFirstInvalid(form))
       } else {
         setFormError(error.message)

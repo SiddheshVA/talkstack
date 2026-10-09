@@ -2,8 +2,10 @@ import { request } from './client'
 import type { AuthResponse, DashboardSummary, LoginRequest, RegisterRequest, User } from './types'
 
 export const authApi = {
-  register: (body: RegisterRequest) => request<AuthResponse>('/api/auth/register', { method: 'POST', body }),
-  login: (body: LoginRequest) => request<AuthResponse>('/api/auth/login', { method: 'POST', body }),
+  register: (body: RegisterRequest) =>
+    request<AuthResponse>('/api/auth/register', { method: 'POST', body, auth: false }),
+  login: (body: LoginRequest) =>
+    request<AuthResponse>('/api/auth/login', { method: 'POST', body, auth: false }),
 }
 
 export const userApi = {
