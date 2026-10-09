@@ -1,11 +1,21 @@
 import { fileURLToPath } from 'node:url'
-import { test, type Page } from '@playwright/test'
-import { ME_B1, SUMMARY_B1 } from './mock-data'
-import { mockApi, registerViaApi, signInAs } from './support'
+import { expect, test, type Page } from '@playwright/test'
+import {
+  DAILY_WORDS_TODAY,
+  DASHBOARD_MISTAKES,
+  DASHBOARD_WEAK_AREAS,
+  LEVEL_TEST_ANSWERS,
+  LEVEL_TEST_RESULT,
+  ME_B1,
+  SUMMARY_B1,
+  SUMMARY_NEW_B1,
+} from './mock-data'
+import { json, mockApi, registerViaApi, signInAs } from './support'
 
 /*
  * Refreshes docs/screenshots: every screen at 1440px and 390px, light and dark (npm run screenshots).
- * Screens that need data use mocked API responses; the level-test screens use a fresh real account.
+ * Screens that need data use mocked API responses; the level test uses a real account without a level, with
+ * the AI grading mocked. The "recording" shot uses a fake SpeechRecognition (no microphone in a test browser).
  */
 const OUT = fileURLToPath(new URL('../../docs/screenshots/', import.meta.url))
 const SIZES = [
@@ -18,28 +28,180 @@ interface Shot {
   name: string
   path: string
   fullPage?: boolean
-  /** Runs before navigation: mocks, tokens. */
-  setup?: (page: Page, token: string) => Promise<void>
+  /** Runs before navigation: mocks, tokens, settings. */
+  setup?: (page: Page) => Promise<void>
   /** Runs after navigation: brings the screen into the state to capture. */
   arrange?: (page: Page) => Promise<void>
 }
 
-const signedInWithLevel = async (page: Page) => {
-  await signInAs(page, 'mock-token')
-  await mockApi(page, '/api/users/me', (route) => route.fulfill({ json: ME_B1 }))
-  await mockApi(page, '/api/dashboard/summary', (route) => route.fulfill({ json: SUMMARY_B1 }))
+let token = ''
+
+const settings = (values: Record<string, string>) => (page: Page) =>
+  page.addInitScript((entries) => {
+    for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value)
+  }, values)
+
+/** A B1 user with dashboard data. */
+const asB1User =
+  (data: { summary: unknown; words: unknown; mistakes: unknown; weakAreas: unknown }) =>
+  async (page: Page) => {
+    await signInAs(page, 'mock-token')
+    await mockApi(page, '/api/users/me', (route) => route.fulfill({ json: ME_B1 }))
+    await mockApi(page, '/api/dashboard/summary', (route) => route.fulfill({ json: data.summary }))
+    await mockApi(page, '/api/daily-words/today', (route) => route.fulfill({ json: data.words }))
+    await mockApi(page, '/api/dashboard/mistakes', (route) => route.fulfill({ json: data.mistakes }))
+    await mockApi(page, '/api/dashboard/weak-areas', (route) => route.fulfill({ json: data.weakAreas }))
+  }
+
+/** The real test account (no level yet), answering by typing, questions not read aloud. */
+const asTestTaker = (inputMode: 'type' | 'voice') => async (page: Page) => {
+  await signInAs(page, token)
+  await settings({
+    'talkstack.inputMode': inputMode,
+    'talkstack.readAloud': '0',
+    'talkstack.micExplained': '1',
+  })(page)
+}
+
+async function answerAllQuestions(page: Page) {
+  await page.getByRole('button', { name: 'Start the test' }).click()
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('textbox', { name: /Your answer to/ }).fill(LEVEL_TEST_ANSWERS[i]!)
+    await page.getByRole('button', { name: i < 4 ? 'Next question' : 'Finish the test' }).click()
+  }
+}
+
+/** A stand-in SpeechRecognition that hears one sentence and keeps listening to the next. */
+function installFakeRecognition() {
+  class FakeRecognition {
+    lang = ''
+    continuous = false
+    interimResults = false
+    maxAlternatives = 1
+    onstart: (() => void) | null = null
+    onresult: ((event: unknown) => void) | null = null
+    onerror: (() => void) | null = null
+    onend: (() => void) | null = null
+    start() {
+      const result = (text: string, isFinal: boolean) => Object.assign([{ transcript: text }], { isFinal })
+      setTimeout(() => this.onstart?.(), 50)
+      setTimeout(() => {
+        const results = [result('Hi, I’m Arjun, a backend developer from Pune.', true)]
+        this.onresult?.({ resultIndex: 0, results: Object.assign(results, { length: 1 }) })
+      }, 250)
+      setTimeout(() => {
+        const results = [
+          result('Hi, I’m Arjun, a backend developer from Pune.', true),
+          result('I mostly work with Java and Spring', false),
+        ]
+        this.onresult?.({ resultIndex: 1, results: Object.assign(results, { length: 2 }) })
+      }, 500)
+    }
+    stop() {
+      this.onend?.()
+    }
+    abort() {
+      this.onend?.()
+    }
+  }
+  Object.assign(window, { SpeechRecognition: FakeRecognition, webkitSpeechRecognition: FakeRecognition })
 }
 
 const SHOTS: Shot[] = [
   { name: 'landing', path: '/', fullPage: true },
   { name: 'register', path: '/register' },
   { name: 'login', path: '/login' },
-  { name: 'app-shell', path: '/app', fullPage: true, setup: signedInWithLevel },
   {
-    name: 'level-test',
+    name: 'dashboard',
+    path: '/app',
+    fullPage: true,
+    setup: asB1User({
+      summary: SUMMARY_B1,
+      words: DAILY_WORDS_TODAY,
+      mistakes: DASHBOARD_MISTAKES,
+      weakAreas: DASHBOARD_WEAK_AREAS,
+    }),
+    arrange: (page) => expect(page.getByText('take ownership')).toBeVisible(),
+  },
+  {
+    name: 'dashboard-new-user',
+    path: '/app',
+    fullPage: true,
+    setup: asB1User({
+      summary: SUMMARY_NEW_B1,
+      words: {
+        ...DAILY_WORDS_TODAY,
+        words: DAILY_WORDS_TODAY.words.map((w) => ({
+          ...w,
+          status: 'PENDING',
+          userSentence: null,
+          learnedAt: null,
+        })),
+      },
+      mistakes: { ...DASHBOARD_MISTAKES, topRepeated: [] },
+      weakAreas: {
+        weaknesses: DASHBOARD_WEAK_AREAS.weaknesses.slice(0, 2),
+        topMistakeTypes: [],
+        mistakeTypesFrom: '2026-09-10',
+      },
+    }),
+    arrange: (page) => expect(page.getByText('Nothing to fix yet')).toBeVisible(),
+  },
+  {
+    name: 'level-test-intro',
     path: '/app/level-test',
     fullPage: true,
-    setup: (page, token) => signInAs(page, token),
+    setup: asTestTaker('voice'),
+    arrange: (page) => expect(page.getByRole('button', { name: 'Start the test' })).toBeVisible(),
+  },
+  {
+    name: 'level-test-question-recording',
+    path: '/app/level-test',
+    fullPage: true,
+    setup: async (page) => {
+      await asTestTaker('voice')(page)
+      await page.addInitScript(installFakeRecognition)
+    },
+    arrange: async (page) => {
+      await page.getByRole('button', { name: 'Start the test' }).click()
+      await expect(page.getByText('Question 1 of 5')).toBeVisible()
+      await page.getByRole('button', { name: 'Start recording' }).click()
+      await expect(page.getByText('I mostly work with Java')).toBeVisible()
+    },
+  },
+  {
+    name: 'level-test-analysing',
+    path: '/app/level-test',
+    setup: async (page) => {
+      await asTestTaker('type')(page)
+      // Hold the grading request open so the waiting screen stays up
+      await mockApi(page, /\/api\/level-test\/\d+\/submit$/, () => new Promise(() => {}))
+    },
+    arrange: async (page) => {
+      await answerAllQuestions(page)
+      await expect(page.getByRole('heading', { name: 'Analysing your English…' })).toBeVisible()
+      await page.waitForTimeout(2600) // second step of the progress text
+    },
+  },
+  {
+    name: 'level-test-results',
+    path: '/app/level-test',
+    fullPage: true,
+    setup: async (page) => {
+      await asTestTaker('type')(page)
+      await mockApi(page, /\/api\/level-test\/\d+\/submit$/, async (route) => {
+        await mockApi(page, '/api/users/me', async (meRoute) => {
+          const real = (await (await meRoute.fetch()).json()) as Record<string, unknown>
+          await meRoute.fulfill({ json: { ...real, currentLevel: 'B1' } })
+        })
+        await route.fulfill(json(200, LEVEL_TEST_RESULT))
+      })
+    },
+    arrange: async (page) => {
+      await answerAllQuestions(page)
+      await expect(page.getByRole('heading', { level: 1, name: /Intermediate/ })).toBeVisible()
+      await page.waitForTimeout(2200) // the reveal animation
+    },
   },
   { name: 'voice-orb', path: '/dev/orb', fullPage: true },
 ]
@@ -53,22 +215,24 @@ async function prepareFullPage(page: Page) {
   }
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.addStyleTag({
-    content: 'nav[aria-label="Main"].fixed{position:absolute!important} #root>div{position:relative}',
+    content:
+      'nav[aria-label="Main"].fixed{position:absolute!important} #root>div{position:relative} aside.sticky{height:auto!important;align-self:stretch}',
   })
 }
 
-let token = ''
 test.beforeAll(async ({ request }) => {
   token = (await registerViaApi(request, 'Arjun Mehta', 'shots')).token
 })
 
+const only = process.env.SHOTS // e.g. SHOTS=dashboard,register
 for (const theme of THEMES) {
   for (const size of SIZES) {
     test.describe(`${size.width}px ${theme}`, () => {
       test.use({ viewport: size, colorScheme: theme })
       for (const shot of SHOTS) {
+        if (only && !only.split(',').includes(shot.name)) continue
         test(shot.name, async ({ page }) => {
-          await shot.setup?.(page, token)
+          await shot.setup?.(page)
           await page.goto(shot.path, { waitUntil: 'networkidle' })
           await shot.arrange?.(page)
           if (shot.fullPage) await prepareFullPage(page)

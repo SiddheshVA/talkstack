@@ -79,7 +79,7 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 ### Commands (run from frontend/)
 - `npm install` – once
 - `npm run dev` – Vite on http://localhost:5173; /api is proxied to the backend on http://localhost:8080
-- `npm run check` – type-check + ESLint + Prettier check; `npm run format` fixes formatting
+- `npm run check` – type-check + ESLint + Prettier check + unit tests (Vitest, src/**/*.test.ts); `npm run format` fixes formatting; `npm run test:watch` while developing
 - `npm run build` – type-check and production build into dist/
 - `npm run api:types` – regenerate src/api/schema.d.ts from the running backend (start it with the dev profile first); commit the result
 - `npm run e2e` – Playwright tests in e2e/*.e2e.ts against the real backend + Vite (both started if not running; AI endpoints are mocked per test, so no AI keys or quota are used). Uses the installed Edge on Windows
@@ -99,6 +99,9 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - API client: JWT in localStorage (talkstack.token) on every request; a 401 with a token clears it and goes to /login; ApiError.fieldErrors map onto form fields (features/auth/use-auth-form.ts)
 - Use the design tokens from docs/DESIGN.md (Tailwind classes like bg-surface, text-coral-strong); no raw hex colours in components
 - Accessibility: visible focus, aria-label on icon-only buttons, colour never the only signal, respect prefers-reduced-motion
+- Buttons: coral only for the primary speaking action of a view (start conversation / interview / level test, mic), ink for neutral main actions (docs/DESIGN.md)
+- Voice: useSpeechRecognition / useSpeechSynthesis (hooks/) wrap the Web Speech API; AnswerInput is the one component for speak-or-type answers (mic + VoiceOrb, live transcript, editable text, type fallback). Settings (accent en-IN/en-US, input mode, read aloud, mic explainer shown) live in lib/voice-settings.ts. Speech only starts from a user gesture (browser autoplay rules)
+- Level test (features/level-test): useLevelTest state machine; answers in sessionStorage until graded; 503/502 keep answers for retry; 409 shows the saved result or restarts a closed session with the same answers; after a result, update the me query so the level gate opens at once
 - Routing (src/App.tsx): every page is a lazy route (own chunk; keep the main bundle well under 500 kB). RequireAuth is the only redirect to /login (it passes `from` and, after a 401, `sessionExpired`); GuestOnly is the only redirect after login/register (back to `from`, else /app); RequireLevel sends users without a level to /app/level-test. Pages never navigate after auth themselves, so redirects can't race
 - Screenshots of the main screens (1440px and 390px, light and dark) live in docs/screenshots/; refresh them with `npm run screenshots` when a screen changes visibly
 - e2e: accounts use e2e./shots. @example.com emails (e2e/support.ts); mock routes with mockApi (answers until switched off: StrictMode in dev sends requests twice, so one-shot mocks get used up by the aborted first request)
@@ -119,5 +122,5 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - [x] Backend wrap-up: abandoned-session job, filler words per message, Swagger UI (dev profile), docs/API.md
 - [x] Monorepo: backend/ + frontend/ with root CLAUDE.md and docs/
 - [ ] React frontend (in progress)
-  - Done: scaffold (Vite, TS strict, Tailwind, TanStack Query, generated API types, API client), design system (docs/DESIGN.md, /dev, /dev/orb), landing page, register / login with session-expiry flow, app shell (sidebar + mobile bottom nav, level and streak, user menu with dark mode), protected routes and level gate, 404 / route error pages, dashboard summary tiles
-  - Left: level test flow, daily words, conversation, interview, mistake book, full dashboard (charts from /api/dashboard/*), voice input/output (Web Speech API) driving the VoiceOrb
+  - Done: scaffold (Vite, TS strict, Tailwind, TanStack Query, generated API types, API client), design system (docs/DESIGN.md, /dev, /dev/orb), landing page, register / login with session-expiry flow, app shell (sidebar + mobile bottom nav, level and streak, user menu with dark mode and speech accent), protected routes and level gate, 404 / route error pages, voice foundation (speech hooks, AnswerInput, mic explainer), level test flow (intro, questions read aloud, analysing, results, history, weekly re-test), dashboard (Today hero, stats, today's words, top mistakes, focus areas, level progress), Playwright e2e + screenshot suites, Vitest unit tests
+  - Left: daily words practice, conversation, interview, mistake book, dashboard charts (/api/dashboard/progress, fluency, interviews), pronunciation (Azure Speech, phase 2)

@@ -68,7 +68,7 @@ export function LevelTestAnalysing({ error, onRetry, onBack }: LevelTestAnalysin
         {STEPS.map((label, i) => (
           <span
             key={label}
-            className={`h-1.5 w-8 rounded-full transition-colors duration-500 ${i <= step ? 'bg-teal' : 'bg-surface-sunken'}`}
+            className={`h-1.5 w-8 rounded-full transition-colors duration-500 ${i <= step ? 'bg-teal' : 'bg-border-strong'}`}
           />
         ))}
       </div>

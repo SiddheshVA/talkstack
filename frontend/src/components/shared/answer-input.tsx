@@ -146,7 +146,7 @@ export function AnswerInput({
         />
         {counter}
         {supported && (
-          <Button variant="link" size="sm" className="w-fit" onClick={() => switchMode('voice')}>
+          <Button variant="link" size="sm" className="w-fit px-0" onClick={() => switchMode('voice')}>
             <Mic aria-hidden="true" /> Speak instead
           </Button>
         )}
@@ -221,7 +221,7 @@ export function AnswerInput({
         />
       )}
       {counter}
-      <Button variant="link" size="sm" className="w-fit" onClick={() => switchMode('type')}>
+      <Button variant="link" size="sm" className="w-fit px-0" onClick={() => switchMode('type')}>
         <Keyboard aria-hidden="true" /> Type instead
       </Button>
 

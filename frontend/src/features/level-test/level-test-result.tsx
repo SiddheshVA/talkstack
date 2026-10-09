@@ -11,13 +11,52 @@ import { LEVEL_MEANINGS } from './level-meanings'
 import type { ShownResult } from './use-level-test'
 
 // Full class names so Tailwind can find them
-const LEVEL_TONE: Record<CefrLevel, { text: string; soft: string; ring: string; fill: string }> = {
-  A1: { text: 'text-level-a1', soft: 'bg-level-a1-soft', ring: 'ring-level-a1/25', fill: 'bg-level-a1' },
-  A2: { text: 'text-level-a2', soft: 'bg-level-a2-soft', ring: 'ring-level-a2/25', fill: 'bg-level-a2' },
-  B1: { text: 'text-level-b1', soft: 'bg-level-b1-soft', ring: 'ring-level-b1/25', fill: 'bg-level-b1' },
-  B2: { text: 'text-level-b2', soft: 'bg-level-b2-soft', ring: 'ring-level-b2/25', fill: 'bg-level-b2' },
-  C1: { text: 'text-level-c1', soft: 'bg-level-c1-soft', ring: 'ring-level-c1/25', fill: 'bg-level-c1' },
-  C2: { text: 'text-level-c2', soft: 'bg-level-c2-soft', ring: 'ring-level-c2/25', fill: 'bg-level-c2' },
+const LEVEL_TONE: Record<
+  CefrLevel,
+  { text: string; soft: string; ring: string; fill: string; passed: string }
+> = {
+  A1: {
+    text: 'text-level-a1',
+    soft: 'bg-level-a1-soft',
+    ring: 'ring-level-a1/25',
+    fill: 'bg-level-a1',
+    passed: 'bg-level-a1/40',
+  },
+  A2: {
+    text: 'text-level-a2',
+    soft: 'bg-level-a2-soft',
+    ring: 'ring-level-a2/25',
+    fill: 'bg-level-a2',
+    passed: 'bg-level-a2/40',
+  },
+  B1: {
+    text: 'text-level-b1',
+    soft: 'bg-level-b1-soft',
+    ring: 'ring-level-b1/25',
+    fill: 'bg-level-b1',
+    passed: 'bg-level-b1/40',
+  },
+  B2: {
+    text: 'text-level-b2',
+    soft: 'bg-level-b2-soft',
+    ring: 'ring-level-b2/25',
+    fill: 'bg-level-b2',
+    passed: 'bg-level-b2/40',
+  },
+  C1: {
+    text: 'text-level-c1',
+    soft: 'bg-level-c1-soft',
+    ring: 'ring-level-c1/25',
+    fill: 'bg-level-c1',
+    passed: 'bg-level-c1/40',
+  },
+  C2: {
+    text: 'text-level-c2',
+    soft: 'bg-level-c2-soft',
+    ring: 'ring-level-c2/25',
+    fill: 'bg-level-c2',
+    passed: 'bg-level-c2/40',
+  },
 }
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -99,7 +138,7 @@ export function LevelTestResult({ result }: { result: ShownResult }) {
                 <motion.span
                   className={cn(
                     'h-2 w-full origin-left rounded-full',
-                    i < reached ? LEVEL_TONE[level].soft : i === reached ? tone.fill : 'bg-surface-sunken',
+                    i < reached ? LEVEL_TONE[level].passed : i === reached ? tone.fill : 'bg-border-strong',
                   )}
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}

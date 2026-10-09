@@ -62,7 +62,7 @@ export function LevelTestQuestion({
                 key={q.questionIndex}
                 className={cn(
                   'h-1.5 flex-1 rounded-full transition-colors duration-300',
-                  i < index ? 'bg-teal' : i === index ? 'bg-foreground' : 'bg-surface-sunken',
+                  i < index ? 'bg-teal' : i === index ? 'bg-foreground' : 'bg-border-strong',
                 )}
               />
             ))}
