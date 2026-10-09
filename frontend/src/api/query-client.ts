@@ -17,4 +17,8 @@ export const queryClient = new QueryClient({
 export const queryKeys = {
   me: ['users', 'me'] as const,
   dashboardSummary: ['dashboard', 'summary'] as const,
+  dashboardMistakes: ['dashboard', 'mistakes'] as const,
+  dashboardWeakAreas: ['dashboard', 'weak-areas'] as const,
+  dailyWordsToday: ['daily-words', 'today'] as const,
+  levelTestHistory: ['level-test', 'history'] as const,
 }

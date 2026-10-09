@@ -76,3 +76,18 @@ export function setInputMode(mode: InputMode) {
 export function useInputMode() {
   return useSyncExternalStore(subscribe, getInputMode, () => 'voice' as InputMode)
 }
+
+/** Whether the coach reads questions aloud (on by default). */
+const READ_ALOUD_KEY = 'talkstack.readAloud'
+
+export function getReadAloud() {
+  return (read(READ_ALOUD_KEY) ?? memory.get(READ_ALOUD_KEY)) !== '0'
+}
+
+export function setReadAloud(on: boolean) {
+  write(READ_ALOUD_KEY, on ? '1' : '0')
+}
+
+export function useReadAloud() {
+  return useSyncExternalStore(subscribe, getReadAloud, () => true)
+}

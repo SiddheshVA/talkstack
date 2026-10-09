@@ -106,7 +106,10 @@ export function AnswerInput({
   const counter = (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
       <p id={ids.hint} className={cn('text-muted-foreground', !tooShort && 'invisible')} aria-live="polite">
-        {tooShort && `A little more, please: at least ${minLength} characters (about one full sentence).`}
+        {tooShort &&
+          (length === 0
+            ? `Answer in at least ${minLength} characters (about one full sentence).`
+            : `A little more, please: at least ${minLength} characters (about one full sentence).`)}
       </p>
       <p
         id={ids.count}
