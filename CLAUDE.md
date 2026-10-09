@@ -32,6 +32,7 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - `./mvnw test` – all tests (no API keys, no Neon, no Docker needed); coverage report in backend/target/site/jacoco/index.html
 - `./mvnw spring-boot:run` – run the API on http://localhost:8080 (needs backend/.env)
 - `SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run` – same plus OpenAPI at /v3/api-docs and Swagger UI at /swagger-ui.html (Authorize with a JWT)
+- Remove automated-test accounts (e2e.*, shots.*, dbg*, c.*, p.* at example.com) from the database: see TestAccountCleanupRunner (dev profile; `=dry-run` lists them first). Runs once and exits, even while the API is running
 
 ### Tech stack
 - Java 25, Spring Boot 4, Maven
@@ -81,6 +82,8 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - `npm run check` – type-check + ESLint + Prettier check; `npm run format` fixes formatting
 - `npm run build` – type-check and production build into dist/
 - `npm run api:types` – regenerate src/api/schema.d.ts from the running backend (start it with the dev profile first); commit the result
+- `npm run e2e` – Playwright tests in e2e/*.e2e.ts against the real backend + Vite (both started if not running; AI endpoints are mocked per test, so no AI keys or quota are used). Uses the installed Edge on Windows
+- `npm run screenshots` – regenerates docs/screenshots (e2e/screenshots.spec.ts)
 
 ### Tech stack
 - React 19 + Vite + TypeScript (strict, noUncheckedIndexedAccess), React Router, TanStack Query, Tailwind CSS 4, shadcn/ui (Radix), Framer Motion, Recharts, lucide-react, sonner (toasts)
@@ -97,7 +100,8 @@ The user talks to the AI by voice; the app tracks progress on a personal dashboa
 - Use the design tokens from docs/DESIGN.md (Tailwind classes like bg-surface, text-coral-strong); no raw hex colours in components
 - Accessibility: visible focus, aria-label on icon-only buttons, colour never the only signal, respect prefers-reduced-motion
 - Routing (src/App.tsx): every page is a lazy route (own chunk; keep the main bundle well under 500 kB). RequireAuth is the only redirect to /login (it passes `from` and, after a 401, `sessionExpired`); GuestOnly is the only redirect after login/register (back to `from`, else /app); RequireLevel sends users without a level to /app/level-test. Pages never navigate after auth themselves, so redirects can't race
-- Screenshots of the main screens (1440px and 390px, light and dark) live in docs/screenshots/; refresh them when a screen changes visibly
+- Screenshots of the main screens (1440px and 390px, light and dark) live in docs/screenshots/; refresh them with `npm run screenshots` when a screen changes visibly
+- e2e: accounts use e2e./shots. @example.com emails (e2e/support.ts); mock routes with mockApi (answers until switched off: StrictMode in dev sends requests twice, so one-shot mocks get used up by the aborted first request)
 
 ## Current progress
 - [x] Spring Boot project created
