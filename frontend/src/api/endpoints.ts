@@ -1,6 +1,7 @@
 import { request } from './client'
 import type {
   AuthResponse,
+  DailyWordsPage,
   DailyWordsToday,
   DashboardMistakes,
   DashboardSummary,
@@ -12,6 +13,8 @@ import type {
   LoginRequest,
   RegisterRequest,
   User,
+  WordPracticeResult,
+  WordStatus,
 } from './types'
 
 export const authApi = {
@@ -47,4 +50,12 @@ export const levelTestApi = {
 export const dailyWordsApi = {
   /** The first call of the day generates the words (one AI call). */
   today: (signal?: AbortSignal) => request<DailyWordsToday>('/api/daily-words/today', withSignal(signal)),
+  /** One AI call: correct marks the word LEARNED (counts for the streak); not correct keeps it PENDING. */
+  practice: (id: number, sentence: string) =>
+    request<WordPracticeResult>(`/api/daily-words/${id}/practice`, { method: 'POST', body: { sentence } }),
+  history: (params: { status?: WordStatus | undefined; page: number; size: number }, signal?: AbortSignal) =>
+    request<DailyWordsPage>('/api/daily-words/history', {
+      query: { status: params.status, page: params.page, size: params.size },
+      ...withSignal(signal),
+    }),
 }

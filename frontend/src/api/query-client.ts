@@ -20,5 +20,6 @@ export const queryKeys = {
   dashboardMistakes: ['dashboard', 'mistakes'] as const,
   dashboardWeakAreas: ['dashboard', 'weak-areas'] as const,
   dailyWordsToday: ['daily-words', 'today'] as const,
+  dailyWordsHistory: (status: string, page: number) => ['daily-words', 'history', status, page] as const,
   levelTestHistory: ['level-test', 'history'] as const,
 }

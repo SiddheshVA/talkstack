@@ -63,7 +63,7 @@ const router = createBrowserRouter([
                   {
                     path: 'daily-words',
                     lazy: async () => ({
-                      Component: (await import('@/pages/app/placeholder-pages')).DailyWordsPage,
+                      Component: (await import('@/pages/app/daily-words-page')).DailyWordsPage,
                     }),
                   },
                   {

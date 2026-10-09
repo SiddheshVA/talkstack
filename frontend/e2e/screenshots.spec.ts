@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import {
+  DAILY_WORDS_HISTORY,
   DAILY_WORDS_TODAY,
   DASHBOARD_MISTAKES,
   DASHBOARD_WEAK_AREAS,
@@ -10,7 +11,7 @@ import {
   SUMMARY_B1,
   SUMMARY_NEW_B1,
 } from './mock-data'
-import { json, mockApi, registerViaApi, signInAs } from './support'
+import { API, json, mockApi, registerViaApi, signInAs } from './support'
 
 /*
  * Refreshes docs/screenshots: every screen at 1440px and 390px, light and dark (npm run screenshots).
@@ -28,6 +29,8 @@ interface Shot {
   name: string
   path: string
   fullPage?: boolean
+  /** "load" for screens that keep a request open on purpose (networkidle would never come). */
+  waitUntil?: 'load' | 'networkidle'
   /** Runs before navigation: mocks, tokens, settings. */
   setup?: (page: Page) => Promise<void>
   /** Runs after navigation: brings the screen into the state to capture. */
@@ -35,6 +38,8 @@ interface Shot {
 }
 
 let token = ''
+/** The real account behind the level-test shots, as /users/me returns it. */
+let shotsUser: Record<string, unknown> = {}
 
 const settings = (values: Record<string, string>) => (page: Page) =>
   page.addInitScript((entries) => {
@@ -107,6 +112,60 @@ function installFakeRecognition() {
   Object.assign(window, { SpeechRecognition: FakeRecognition, webkitSpeechRecognition: FakeRecognition })
 }
 
+/** A B1 user on Daily Words with three of five learned; practice answers `result`. */
+const onDailyWords = (result?: 'correct' | 'not-yet' | 'pending-generation') => async (page: Page) => {
+  await asB1User({
+    summary: SUMMARY_B1,
+    words: DAILY_WORDS_TODAY,
+    mistakes: DASHBOARD_MISTAKES,
+    weakAreas: DASHBOARD_WEAK_AREAS,
+  })(page)
+  await settings({ 'talkstack.inputMode': 'type', 'talkstack.micExplained': '1' })(page)
+  if (result === 'pending-generation') {
+    await mockApi(page, '/api/daily-words/today', () => new Promise(() => {}))
+  }
+  await mockApi(page, /\/api\/daily-words\/\d+\/practice$/, (route) =>
+    route.fulfill(
+      json(
+        200,
+        result === 'not-yet'
+          ? {
+              correct: false,
+              feedback: '“Catch up” needs a person or a topic after it here, like “catch up with the team”.',
+              correctedSentence: 'I want to catch up with the team after the long weekend.',
+              status: 'PENDING',
+            }
+          : {
+              correct: true,
+              feedback: 'Natural and correct: “catch up after” is exactly how a teammate would say it.',
+              correctedSentence: null,
+              status: 'LEARNED',
+            },
+      ),
+    ),
+  )
+  await mockApi(page, '/api/daily-words/history', (route) =>
+    route.fulfill({
+      json: {
+        content: DAILY_WORDS_HISTORY,
+        page: 0,
+        size: 20,
+        totalElements: DAILY_WORDS_HISTORY.length,
+        totalPages: 1,
+      },
+    }),
+  )
+}
+
+async function practiseCatchUp(page: Page, sentence: string, expected: string) {
+  await page.getByRole('article', { name: 'catch up' }).getByRole('button', { name: 'Practise' }).click()
+  const dialog = page.getByRole('dialog', { name: 'catch up' })
+  await dialog.getByRole('textbox').fill(sentence)
+  await dialog.getByRole('button', { name: 'Check my sentence' }).click()
+  await expect(dialog.getByText(expected)).toBeVisible()
+  await page.waitForTimeout(700) // the success tick springs in
+}
+
 const SHOTS: Shot[] = [
   { name: 'landing', path: '/', fullPage: true },
   { name: 'register', path: '/register' },
@@ -172,6 +231,7 @@ const SHOTS: Shot[] = [
   {
     name: 'level-test-analysing',
     path: '/app/level-test',
+    waitUntil: 'load',
     setup: async (page) => {
       await asTestTaker('type')(page)
       // Hold the grading request open so the waiting screen stays up
@@ -190,10 +250,9 @@ const SHOTS: Shot[] = [
     setup: async (page) => {
       await asTestTaker('type')(page)
       await mockApi(page, /\/api\/level-test\/\d+\/submit$/, async (route) => {
-        await mockApi(page, '/api/users/me', async (meRoute) => {
-          const real = (await (await meRoute.fetch()).json()) as Record<string, unknown>
-          await meRoute.fulfill({ json: { ...real, currentLevel: 'B1' } })
-        })
+        await mockApi(page, '/api/users/me', (meRoute) =>
+          meRoute.fulfill({ json: { ...shotsUser, currentLevel: 'B1' } }),
+        )
         await route.fulfill(json(200, LEVEL_TEST_RESULT))
       })
     },
@@ -202,6 +261,41 @@ const SHOTS: Shot[] = [
       await expect(page.getByRole('heading', { level: 1, name: /Intermediate/ })).toBeVisible()
       await page.waitForTimeout(2200) // the reveal animation
     },
+  },
+  {
+    name: 'daily-words-today',
+    path: '/app/daily-words',
+    fullPage: true,
+    setup: onDailyWords(),
+    arrange: (page) => expect(page.getByRole('article')).toHaveCount(5),
+  },
+  {
+    name: 'daily-words-generating',
+    path: '/app/daily-words',
+    waitUntil: 'load',
+    setup: onDailyWords('pending-generation'),
+    arrange: (page) => expect(page.getByText('Picking today’s words for you…')).toBeVisible(),
+  },
+  {
+    name: 'daily-words-practice-correct',
+    path: '/app/daily-words',
+    setup: onDailyWords('correct'),
+    arrange: (page) =>
+      practiseCatchUp(page, 'Let’s catch up after the sprint review on Friday.', 'Nicely done!'),
+  },
+  {
+    name: 'daily-words-practice-not-yet',
+    path: '/app/daily-words',
+    setup: onDailyWords('not-yet'),
+    arrange: (page) =>
+      practiseCatchUp(page, 'I will catch up the long weekend with my team.', 'Almost there'),
+  },
+  {
+    name: 'daily-words-history',
+    path: '/app/daily-words?view=all',
+    fullPage: true,
+    setup: onDailyWords(),
+    arrange: (page) => expect(page.getByText('roll back', { exact: true })).toBeVisible(),
   },
   { name: 'voice-orb', path: '/dev/orb', fullPage: true },
 ]
@@ -222,6 +316,9 @@ async function prepareFullPage(page: Page) {
 
 test.beforeAll(async ({ request }) => {
   token = (await registerViaApi(request, 'Arjun Mehta', 'shots')).token
+  shotsUser = (await (
+    await request.get(`${API}/api/users/me`, { headers: { Authorization: `Bearer ${token}` } })
+  ).json()) as Record<string, unknown>
 })
 
 const only = process.env.SHOTS // e.g. SHOTS=dashboard,register
@@ -233,7 +330,7 @@ for (const theme of THEMES) {
         if (only && !only.split(',').includes(shot.name)) continue
         test(shot.name, async ({ page }) => {
           await shot.setup?.(page)
-          await page.goto(shot.path, { waitUntil: 'networkidle' })
+          await page.goto(shot.path, { waitUntil: shot.waitUntil ?? 'networkidle' })
           await shot.arrange?.(page)
           if (shot.fullPage) await prepareFullPage(page)
           await page.waitForTimeout(900) // entrance animations

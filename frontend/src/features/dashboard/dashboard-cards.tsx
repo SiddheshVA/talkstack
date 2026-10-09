@@ -4,18 +4,12 @@ import { ArrowRight, BookOpenText, CheckCircle2, Circle, NotebookPen, RotateCw, 
 import { Link } from 'react-router'
 import { dailyWordsApi, dashboardApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/query-client'
-import type { DailyWord } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MISTAKE_TYPE_LABELS } from '@/lib/mistakes'
-
-const CATEGORY_LABELS: Record<NonNullable<DailyWord['category']>, string> = {
-  EVERYDAY: 'Everyday',
-  TECH: 'Tech',
-  INTERVIEW: 'Interview',
-}
+import { CATEGORY_LABELS } from '@/lib/words'
 
 /** A dashboard card with a title row, an optional link, and a body that handles loading / error. */
 function DataCard({

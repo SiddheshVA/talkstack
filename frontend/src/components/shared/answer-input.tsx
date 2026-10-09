@@ -7,6 +7,7 @@ import { VoiceOrb, type VoiceOrbState } from '@/components/shared/voice-orb'
 import { useMicLevel } from '@/hooks/use-mic-level'
 import { joinText, useSpeechRecognition, type RecognitionNotice } from '@/hooks/use-speech-recognition'
 import { cn } from '@/lib/utils'
+import { countWords } from '@/lib/words'
 import {
   markMicExplained,
   setInputMode,
@@ -22,6 +23,12 @@ interface AnswerInputProps {
   label: string
   /** Minimum length the API accepts (trimmed characters); shows a gentle hint below it. */
   minLength?: number
+  /** Minimum number of words instead (e.g. a practice sentence); shows a word-based hint. */
+  minWords?: number
+  /** Placeholder for typing; voice mode explains itself. */
+  placeholder?: string
+  /** Server-side validation message for the field (e.g. from a 400). */
+  error?: string | null
   maxLength: number
   /** Turns the orb teal while the coach reads something aloud. */
   coachSpeaking?: boolean
@@ -49,6 +56,9 @@ export function AnswerInput({
   onChange,
   label,
   minLength,
+  minWords,
+  placeholder = 'Write your answer in a few full sentences…',
+  error,
   maxLength,
   coachSpeaking = false,
   onRecordingStart,
@@ -76,7 +86,18 @@ export function AnswerInput({
 
   const mode = supported ? preferredMode : 'type'
   const length = value.trim().length
-  const tooShort = minLength !== undefined && length < minLength
+  const words = countWords(value)
+  const tooShort =
+    (minLength !== undefined && length < minLength) || (minWords !== undefined && words < minWords)
+  const hint = !tooShort
+    ? ''
+    : minWords !== undefined
+      ? words === 0
+        ? `Use at least ${minWords} words.`
+        : `A little more, please: at least ${minWords} words (${words} so far).`
+      : length === 0
+        ? `Answer in at least ${minLength} characters (about one full sentence).`
+        : `A little more, please: at least ${minLength} characters (about one full sentence).`
   const orbState: VoiceOrbState = listening ? 'listening' : coachSpeaking ? 'speaking' : 'idle'
 
   const startRecording = () => {
@@ -106,10 +127,7 @@ export function AnswerInput({
   const counter = (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
       <p id={ids.hint} className={cn('text-muted-foreground', !tooShort && 'invisible')} aria-live="polite">
-        {tooShort &&
-          (length === 0
-            ? `Answer in at least ${minLength} characters (about one full sentence).`
-            : `A little more, please: at least ${minLength} characters (about one full sentence).`)}
+        {hint}
       </p>
       <p
         id={ids.count}
@@ -139,11 +157,13 @@ export function AnswerInput({
           id={ids.field}
           value={value}
           onChange={(event) => onChange(clamp(event.target.value, maxLength))}
-          placeholder="Write your answer in a few full sentences…"
+          placeholder={placeholder}
+          aria-invalid={Boolean(error)}
           className="min-h-40"
           disabled={disabled}
           aria-describedby={`${ids.hint} ${ids.count}`}
         />
+        {error && <Notice tone="danger">{error}</Notice>}
         {counter}
         {supported && (
           <Button variant="link" size="sm" className="w-fit px-0" onClick={() => switchMode('voice')}>
@@ -220,6 +240,7 @@ export function AnswerInput({
           aria-describedby={`${ids.hint} ${ids.count}`}
         />
       )}
+      {error && <Notice tone="danger">{error}</Notice>}
       {counter}
       <Button variant="link" size="sm" className="w-fit px-0" onClick={() => switchMode('type')}>
         <Keyboard aria-hidden="true" /> Type instead

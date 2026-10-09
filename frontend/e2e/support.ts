@@ -64,3 +64,14 @@ export async function fieldError(page: Page, label: string) {
   if (!ids) return ''
   return (await page.locator(`[id="${ids.split(' ')[0]}"]`).textContent()) ?? ''
 }
+
+/**
+ * Serves /users/me as the real account but with `level` (for accounts whose level the AI would set).
+ * The user is fetched once up front: proxying each request with route.fetch() breaks when StrictMode
+ * aborts the first request in dev.
+ */
+export async function mockLevel(page: Page, request: APIRequestContext, token: string, level = 'B1') {
+  const response = await request.get(`${API}/api/users/me`, { headers: { Authorization: `Bearer ${token}` } })
+  const user = (await response.json()) as Record<string, unknown>
+  return mockApi(page, '/api/users/me', (route) => route.fulfill({ json: { ...user, currentLevel: level } }))
+}

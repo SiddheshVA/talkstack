@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { BookOpenText, BriefcaseBusiness, MessagesSquare, NotebookPen } from 'lucide-react'
+import { BriefcaseBusiness, MessagesSquare, NotebookPen } from 'lucide-react'
 import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -43,23 +43,6 @@ function Placeholder({ title, description, icon, emptyTitle, emptyText, preview 
         }
       />
     </>
-  )
-}
-
-export function DailyWordsPage() {
-  return (
-    <Placeholder
-      title="Daily Words"
-      description="Five words or phrases a day: three at your level and two a step above, from everyday, tech and interview English."
-      icon={BookOpenText}
-      emptyTitle="Today’s words will appear here"
-      emptyText="Learn a word by using it in your own sentence. The coach checks that it sounds natural."
-      preview={[
-        'Five new words every day',
-        'Meaning and a real example for each',
-        'Use them in conversations for extra credit',
-      ]}
-    />
   )
 }
 

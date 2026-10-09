@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useBlocker } from 'react-router'
+import { useBlocker, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { dashboardApi, levelTestApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/query-client'
@@ -44,6 +44,8 @@ function LevelTestFlow({ user }: { user: User }) {
   })
 
   const { phase, progress } = flow
+  // Sent here from a practice page that needs a level (e.g. Daily Words answered 409)
+  const notice = (useLocation().state as { notice?: string } | null)?.notice
   const firstTest = !user.currentLevel
 
   // Leaving with unsent answers asks first (logout and session expiry are not blocked)
@@ -94,6 +96,11 @@ function LevelTestFlow({ user }: { user: User }) {
           historyLoading={history.isPending}
           starting={flow.starting}
           startError={flow.startError}
+          notice={
+            notice === 'daily-words'
+              ? 'Daily words are picked for your level, so let’s find it first. It takes about five minutes.'
+              : undefined
+          }
           onStart={() => void start()}
         />
       )}

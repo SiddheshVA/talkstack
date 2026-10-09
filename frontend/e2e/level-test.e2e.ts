@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { LEVEL_TEST_ANSWERS, LEVEL_TEST_RESULT, SUMMARY_B1 } from './mock-data'
-import { json, mockApi, registerViaApi, signInAs } from './support'
+import { API, json, mockApi, registerViaApi, signInAs } from './support'
 
 /*
  * The level test against the real backend (start, history) with the AI grading call mocked, so no AI quota
@@ -24,11 +24,8 @@ async function openTest(page: Page, token: string) {
 }
 
 /** After grading, the real backend still has no level for this account: answer as the graded user. */
-async function actAsGraded(page: Page) {
-  await mockApi(page, '/api/users/me', async (route) => {
-    const real = (await (await route.fetch()).json()) as Record<string, unknown>
-    await route.fulfill({ json: { ...real, currentLevel: 'B1' } })
-  })
+async function actAsGraded(page: Page, user: Record<string, unknown>) {
+  await mockApi(page, '/api/users/me', (route) => route.fulfill({ json: { ...user, currentLevel: 'B1' } }))
   await mockApi(page, '/api/dashboard/summary', (route) => route.fulfill({ json: SUMMARY_B1 }))
 }
 
@@ -37,6 +34,9 @@ test('take the test: answers kept, refresh restores, 503 retried, results unlock
   request,
 }) => {
   const account = await registerViaApi(request)
+  const user = (await (
+    await request.get(`${API}/api/users/me`, { headers: { Authorization: `Bearer ${account.token}` } })
+  ).json()) as Record<string, unknown>
   await openTest(page, account.token)
 
   // Too short: Next stays disabled with a friendly hint
@@ -79,7 +79,7 @@ test('take the test: answers kept, refresh restores, 503 retried, results unlock
       await route.fulfill(json(503, { status: 503, message: 'The AI service is temporarily unavailable.' }))
       return
     }
-    await actAsGraded(page)
+    await actAsGraded(page, user)
     await route.fulfill(json(200, LEVEL_TEST_RESULT))
   })
 

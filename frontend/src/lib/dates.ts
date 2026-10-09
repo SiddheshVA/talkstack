@@ -31,3 +31,22 @@ export function addDays(value: string, days: number) {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
+
+/** "Friday, 9 October" */
+export function formatLongDate(value: string) {
+  const { y, m, d } = parts(value)
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
+}
+
+/** Today in the app timezone (Asia/Kolkata), as "2026-10-09": "today" means the same day as the API's. */
+export function todayInAppZone(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now)
+}
+
+/** "Today", "Yesterday" or "8 Oct 2026" for an API date. */
+export function relativeDay(value: string, today = todayInAppZone()) {
+  const day = value.slice(0, 10)
+  if (day === today) return 'Today'
+  if (day === addDays(today, -1)) return 'Yesterday'
+  return formatDate(day)
+}

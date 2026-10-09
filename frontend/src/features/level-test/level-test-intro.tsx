@@ -30,6 +30,8 @@ interface LevelTestIntroProps {
   historyLoading: boolean
   starting: boolean
   startError: string | null
+  /** Why the user was sent here, shown as a friendly note. */
+  notice?: string | undefined
   onStart: () => void
 }
 
@@ -40,6 +42,7 @@ export function LevelTestIntro({
   historyLoading,
   starting,
   startError,
+  notice,
   onStart,
 }: LevelTestIntroProps) {
   const latest = history?.[0]
@@ -56,6 +59,15 @@ export function LevelTestIntro({
 
   return (
     <div className="flex flex-col gap-6">
+      {notice && (
+        <p
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl bg-info-soft px-4 py-3 text-sm text-info"
+        >
+          <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {notice}
+        </p>
+      )}
       <section
         aria-labelledby="level-test-title"
         className={cn(
