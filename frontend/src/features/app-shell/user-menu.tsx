@@ -6,11 +6,14 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/auth-provider'
 import { useTheme } from '@/lib/theme'
+import { SPEECH_LANGS, setSpeechLang, useSpeechLang, type SpeechLang } from '@/lib/voice-settings'
 import { cn } from '@/lib/utils'
 
 function initials(name: string) {
@@ -35,6 +38,7 @@ function Avatar({ name, className }: { name: string; className?: string }) {
 export function UserMenu({ user, variant }: { user: User; variant: 'sidebar' | 'compact' }) {
   const { signOut } = useAuth()
   const { resolvedTheme, setTheme } = useTheme()
+  const speechLang = useSpeechLang()
 
   return (
     <DropdownMenu>
@@ -74,6 +78,24 @@ export function UserMenu({ user, variant }: { user: User; variant: 'sidebar' | '
           <Moon aria-hidden="true" />
           Dark mode
         </DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+          Speech accent
+        </DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={speechLang}
+          onValueChange={(value) => setSpeechLang(value as SpeechLang)}
+        >
+          {SPEECH_LANGS.map((option) => (
+            <DropdownMenuRadioItem
+              key={option.value}
+              value={option.value}
+              onSelect={(event) => event.preventDefault()}
+            >
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut}>
           <LogOut aria-hidden="true" />
