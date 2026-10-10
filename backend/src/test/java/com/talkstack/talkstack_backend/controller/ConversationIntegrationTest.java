@@ -66,6 +66,25 @@ class ConversationIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void topicsAreListedForALevelOrTheUsersOwnLevel() throws Exception {
+        TestUser c1 = registerWithLevel(CefrLevel.C1);
+        getJson("/api/conversations/topics?level=A2", c1)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.level").value("A2"))
+                .andExpect(jsonPath("$.topics.length()").value(ConversationTopics.forLevel(CefrLevel.A2).size()))
+                .andExpect(jsonPath("$.topics[0]").value(ConversationTopics.forLevel(CefrLevel.A2).get(0)));
+        // Without a level: the user's own
+        getJson("/api/conversations/topics", c1)
+                .andExpect(jsonPath("$.level").value("C1"))
+                .andExpect(jsonPath("$.topics[0]").value(ConversationTopics.forLevel(CefrLevel.C1).get(0)));
+        // Before the first level test: intermediate topics
+        getJson("/api/conversations/topics", register()).andExpect(jsonPath("$.level").value("B1"));
+        getJson("/api/conversations/topics?level=Z9", c1).andExpect(status().isBadRequest());
+        getJson("/api/conversations/topics", null).andExpect(status().isUnauthorized());
+        assertThat(ai.callCount()).isZero();
+    }
+
+    @Test
     void startNeedsALevelAndPicksATopicWhenNoneIsGiven() throws Exception {
         postEmpty("/api/conversations/start", register()).andExpect(status().isConflict());
         assertThat(ai.callCount()).isZero();

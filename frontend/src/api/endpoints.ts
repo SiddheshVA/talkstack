@@ -5,6 +5,7 @@ import type {
   ConversationEnd,
   ConversationPage,
   ConversationStart,
+  ConversationTopics,
   ConversationTurn,
   DailyWordsPage,
   DailyWordsToday,
@@ -53,6 +54,9 @@ export const levelTestApi = {
 }
 
 export const conversationApi = {
+  /** Suggested topics for a level (default: the user's level). No AI call. */
+  topics: (level?: string | null, signal?: AbortSignal) =>
+    request<ConversationTopics>('/api/conversations/topics', { query: { level }, ...withSignal(signal) }),
   /** One AI call (the opening message). Without a topic the server picks one for the user's level. */
   start: (topic?: string) =>
     request<ConversationStart>('/api/conversations/start', { method: 'POST', body: topic ? { topic } : {} }),

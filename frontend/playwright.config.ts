@@ -13,6 +13,10 @@ import { defineConfig, devices } from '@playwright/test'
  */
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : undefined)
 const mvnw = process.platform === 'win32' ? 'mvnw.cmd' : './mvnw'
+// Which app and API to test (defaults: Vite on 5173, backend on 8080). Set both to run against a second stack,
+// e.g. E2E_BASE_URL=http://localhost:5174 E2E_API_URL=http://localhost:8081
+const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:5173'
+const apiURL = process.env.E2E_API_URL ?? 'http://localhost:8080'
 
 export default defineConfig({
   testDir: './e2e',
@@ -23,7 +27,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 8_000 },
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL,
     trace: 'retain-on-failure',
     ...(channel ? { channel } : {}),
   },
@@ -37,16 +41,17 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `${mvnw} -q spring-boot:run`,
+      command: `${mvnw} -q spring-boot:run -Dspring-boot.run.arguments=--server.port=${new URL(apiURL).port}`,
       cwd: '../backend',
       // Any answer from the API (401 without a token) means it is up
-      url: 'http://localhost:8080/api/users/me',
+      url: `${apiURL}/api/users/me`,
       reuseExistingServer: true,
       timeout: 180_000,
     },
     {
-      command: 'npm run dev',
-      url: 'http://localhost:5173',
+      command: `npm run dev -- --port ${new URL(baseURL).port} --strictPort`,
+      url: baseURL,
+      env: { TALKSTACK_API_PROXY: apiURL },
       reuseExistingServer: true,
       timeout: 60_000,
     },

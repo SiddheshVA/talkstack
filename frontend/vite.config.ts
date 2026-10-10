@@ -12,7 +12,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    // The backend runs on 8080 and allows CORS from 5173; the proxy keeps requests same-origin in dev
-    proxy: { '/api': 'http://localhost:8080' },
+    // The backend runs on 8080 and allows CORS from 5173; the proxy keeps requests same-origin in dev.
+    // TALKSTACK_API_PROXY points it elsewhere (e.g. a second backend for e2e runs)
+    proxy: { '/api': process.env.TALKSTACK_API_PROXY ?? 'http://localhost:8080' },
   },
 })

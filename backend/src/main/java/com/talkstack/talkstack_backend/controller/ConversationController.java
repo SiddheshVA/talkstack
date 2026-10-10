@@ -6,6 +6,8 @@ import com.talkstack.talkstack_backend.dto.ConversationListItem;
 import com.talkstack.talkstack_backend.dto.ConversationMessageRequest;
 import com.talkstack.talkstack_backend.dto.ConversationStartRequest;
 import com.talkstack.talkstack_backend.dto.ConversationStartResponse;
+import com.talkstack.talkstack_backend.dto.ConversationTopicsResponse;
+import com.talkstack.talkstack_backend.entity.enums.CefrLevel;
 import com.talkstack.talkstack_backend.dto.ConversationTurnResponse;
 import com.talkstack.talkstack_backend.dto.PageResponse;
 import com.talkstack.talkstack_backend.service.ConversationService;
@@ -29,6 +31,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class ConversationController {
 
     private final ConversationService conversationService;
+
+    /** Suggested topics for a level (default: the user's level). Declared before /{id}, which it would match. */
+    @GetMapping("/topics")
+    public ConversationTopicsResponse topics(@AuthenticationPrincipal UserDetails principal,
+                                             @RequestParam(required = false) CefrLevel level) {
+        return conversationService.topics(principal.getUsername(), level);
+    }
 
     @PostMapping("/start")
     public ResponseEntity<ConversationStartResponse> start(@AuthenticationPrincipal UserDetails principal,

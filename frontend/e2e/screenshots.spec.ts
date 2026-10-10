@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import {
+  CONVERSATION_TOPICS_B1,
   DAILY_WORDS_HISTORY,
   DAILY_WORDS_TODAY,
   DASHBOARD_MISTAKES,
@@ -64,6 +65,9 @@ const asB1User =
     await mockApi(page, '/api/daily-words/today', (route) => route.fulfill({ json: data.words }))
     await mockApi(page, '/api/dashboard/mistakes', (route) => route.fulfill({ json: data.mistakes }))
     await mockApi(page, '/api/dashboard/weak-areas', (route) => route.fulfill({ json: data.weakAreas }))
+    await mockApi(page, '/api/conversations/topics', (route) =>
+      route.fulfill({ json: CONVERSATION_TOPICS_B1 }),
+    )
   }
 
 /** The real test account (no level yet), answering by typing, questions not read aloud. */

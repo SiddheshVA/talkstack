@@ -404,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conversations/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["topics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1012,6 +1028,11 @@ export interface components {
             messages: components["schemas"]["MessageItem"][];
             corrections: components["schemas"]["CorrectionItem"][];
         };
+        ConversationTopicsResponse: {
+            /** @enum {string} */
+            level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+            topics: string[];
+        };
     };
     responses: never;
     parameters: never;
@@ -1583,6 +1604,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConversationDetailResponse"];
+                };
+            };
+        };
+    };
+    topics: {
+        parameters: {
+            query?: {
+                level?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationTopicsResponse"];
                 };
             };
         };

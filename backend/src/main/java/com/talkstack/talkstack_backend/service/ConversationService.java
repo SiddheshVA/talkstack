@@ -12,6 +12,7 @@ import com.talkstack.talkstack_backend.dto.ConversationListItem;
 import com.talkstack.talkstack_backend.dto.ConversationMessageRequest;
 import com.talkstack.talkstack_backend.dto.ConversationStartRequest;
 import com.talkstack.talkstack_backend.dto.ConversationStartResponse;
+import com.talkstack.talkstack_backend.dto.ConversationTopicsResponse;
 import com.talkstack.talkstack_backend.dto.ConversationSummaryResponse;
 import com.talkstack.talkstack_backend.dto.ConversationTurnResponse;
 import com.talkstack.talkstack_backend.dto.CorrectionItem;
@@ -67,6 +68,16 @@ public class ConversationService {
     private final PracticeTurnSupport turns;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
+
+    /** Topics for `level`, or for the user's own level when none is given (B1 before the first level test). */
+    @Transactional(readOnly = true)
+    public ConversationTopicsResponse topics(String email, CefrLevel level) {
+        CefrLevel resolved = level != null ? level : turns.findUser(email).getCurrentLevel();
+        if (resolved == null) {
+            resolved = CefrLevel.B1;
+        }
+        return new ConversationTopicsResponse(resolved, ConversationTopics.forLevel(resolved));
+    }
 
     public ConversationStartResponse start(String email, ConversationStartRequest request) {
         User user = turns.findUser(email);

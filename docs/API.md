@@ -304,6 +304,15 @@ Errors: 400 (fewer than 5 words / too long), 404 (not your word), 409 (`"You hav
 Free conversation with an AI partner who adapts to the user's level, corrects real mistakes (up to 5 per turn,
 never overlapping) and encourages today's daily words. Requires a level. Max 30 user messages per session.
 
+### GET /api/conversations/topics?level=
+
+Suggested topics for a level (the list "no topic" picks from). `level` is optional: without it the user's own level
+is used, and B1 before the first level test. A bad level is 400. No AI call.
+
+```json
+{ "level": "B1", "topics": ["A bug that was hard to find", "Code reviews: what makes them useful", "..."] }
+```
+
 ### POST /api/conversations/start (AI)
 
 Body optional. Without a topic, one is picked for the user's level.

@@ -32,6 +32,7 @@ export type ConversationDetail = Schemas['ConversationDetailResponse']
 export type ConversationListItem = Schemas['ConversationListItem']
 export type ConversationPage = Schemas['PageResponseConversationListItem']
 export type MessageItem = Schemas['MessageItem']
+export type ConversationTopics = Schemas['ConversationTopicsResponse']
 
 export const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const satisfies readonly CefrLevel[]
 

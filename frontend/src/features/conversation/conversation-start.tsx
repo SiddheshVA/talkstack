@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { BookOpenText, Mic, Shuffle } from 'lucide-react'
-import { dailyWordsApi } from '@/api/endpoints'
+import { conversationApi, dailyWordsApi } from '@/api/endpoints'
 import { queryKeys } from '@/api/query-client'
 import type { CefrLevel } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FormError } from '@/components/shared/form-error'
 import { cn } from '@/lib/utils'
-import { MAX_TOPIC, topicsForLevel } from './topics'
+import { Skeleton } from '@/components/ui/skeleton'
+import { MAX_TOPIC } from './topics'
 
 interface ConversationStartProps {
   level: CefrLevel | null
@@ -24,7 +25,13 @@ const SURPRISE = '__surprise__'
 export function ConversationStart({ level, starting, error, onStart }: ConversationStartProps) {
   const [choice, setChoice] = useState<string>(SURPRISE)
   const [custom, setCustom] = useState('')
-  const topics = topicsForLevel(level)
+  // The server's list for this level ("Surprise me" picks from the same list)
+  const topicsQuery = useQuery({
+    queryKey: queryKeys.conversationTopics(level),
+    queryFn: ({ signal }) => conversationApi.topics(level, signal),
+    staleTime: Infinity,
+  })
+  const topics = topicsQuery.data?.topics ?? []
 
   const words = useQuery({
     queryKey: queryKeys.dailyWordsToday,
@@ -66,6 +73,8 @@ export function ConversationStart({ level, starting, error, onStart }: Conversat
             </span>
             <span className="text-xs text-muted-foreground">The coach picks a topic for your level</span>
           </TopicOption>
+          {topicsQuery.isPending &&
+            Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}
           {topics.map((t) => (
             <TopicOption key={t} selected={choice === t} onSelect={() => setChoice(t)}>
               <span className="text-sm font-medium">{t}</span>

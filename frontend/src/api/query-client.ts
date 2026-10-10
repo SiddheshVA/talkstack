@@ -23,5 +23,6 @@ export const queryKeys = {
   dailyWordsHistory: (status: string, page: number) => ['daily-words', 'history', status, page] as const,
   levelTestHistory: ['level-test', 'history'] as const,
   conversations: (page: number) => ['conversations', 'list', page] as const,
+  conversationTopics: (level: string | null) => ['conversations', 'topics', level] as const,
   conversation: (id: number) => ['conversations', 'detail', id] as const,
 }

@@ -301,3 +301,19 @@ export const DAILY_WORDS_HISTORY = [
     learnedAt: '2026-10-07T18:00:00',
   },
 ]
+
+/** GET /api/conversations/topics for B1 (mirrors the backend's ConversationTopics). */
+export const CONVERSATION_TOPICS_B1 = {
+  level: 'B1',
+  topics: [
+    'A bug that was hard to find',
+    'Code reviews: what makes them useful',
+    'Working from home vs. the office',
+    'A project you are proud of',
+    'How you keep learning new technologies',
+    'Travel and holidays',
+    'Meetings: which ones are useful and which are not',
+    'Explaining a technical idea to a non-technical person',
+    'Your dream job in five years',
+  ],
+}

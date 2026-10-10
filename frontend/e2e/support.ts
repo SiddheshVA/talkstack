@@ -1,6 +1,7 @@
 import type { APIRequestContext, Page, Route } from '@playwright/test'
 
-export const API = 'http://localhost:8080'
+/** The backend the tests talk to directly (registering accounts); see E2E_API_URL in playwright.config.ts. */
+export const API = process.env.E2E_API_URL ?? 'http://localhost:8080'
 export const PASSWORD = 'Password123'
 
 /** A unique throwaway address; the prefix must be one TestAccountCleanup removes (e2e., shots.). */
