@@ -37,6 +37,8 @@ interface AnswerInputProps {
   /** Seconds of speech in this answer (for words-per-minute stats). */
   onSpeakingSecondsChange?: (seconds: number) => void
   disabled?: boolean
+  /** Size of the voice orb in px (smaller where the question needs the room). */
+  orbSize?: number
   className?: string
 }
 
@@ -64,6 +66,7 @@ export function AnswerInput({
   onRecordingStart,
   onSpeakingSecondsChange,
   disabled = false,
+  orbSize = 148,
   className,
 }: AnswerInputProps) {
   const lang = useSpeechLang()
@@ -180,7 +183,7 @@ export function AnswerInput({
         <VoiceOrb
           state={orbState}
           level={listening && mic.status === 'on' ? mic.level : undefined}
-          size={148}
+          size={orbSize}
         />
         <Button
           type="button"

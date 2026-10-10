@@ -98,10 +98,10 @@ export function InterviewView({
             <BriefcaseBusiness className="size-5" />
           </span>
           <div className="flex min-w-0 flex-1 basis-48 flex-col">
-            <p className="text-xs text-muted-foreground">Your interviewer</p>
-            <h1 className="truncate font-heading text-lg font-semibold">
-              {state.role} · {ROUND_LABELS[state.roundType]}
-            </h1>
+            <p className="text-xs text-muted-foreground">
+              Your interviewer · {ROUND_LABELS[state.roundType]}
+            </p>
+            <h1 className="truncate font-heading text-lg font-semibold">{state.role}</h1>
           </div>
           <div className="ml-auto flex items-center gap-1.5">
             <Badge variant={state.mode === 'MOCK' ? 'info' : 'outline'}>
@@ -153,7 +153,9 @@ export function InterviewView({
                 ? 'All questions answered'
                 : `Question ${questionNumber(state)} of ${state.questionCount}`}
             </p>
-            {state.isFollowUp && !state.complete && <Badge variant="info">Follow-up</Badge>}
+            {state.isFollowUp && !state.complete && phase !== 'feedback' && (
+              <Badge variant="info">Follow-up</Badge>
+            )}
           </div>
           <div
             role="progressbar"
@@ -230,6 +232,7 @@ export function InterviewView({
                   onSpeakingSecondsChange={setSeconds}
                   placeholder="Write your answer as you would say it…"
                   disabled={!answering}
+                  orbSize={104}
                 />
                 {state.error && (
                   <div

@@ -14,6 +14,7 @@ import {
 } from './mock-data'
 import {
   fakeConversationApi,
+  fakeInterviewApi,
   installFakeRecognition as installPhraseRecognition,
   installFakeSpeech,
   SHOWCASE_SCRIPT,
@@ -220,6 +221,40 @@ async function twoTurns(page: Page) {
   )
 }
 
+/** A B1 user in a PRACTICE interview (3 questions) against the fake interview API. */
+const inInterview = (recognition?: { final: string; interim?: string }) => async (page: Page) => {
+  await asB1User({
+    summary: SUMMARY_B1,
+    words: DAILY_WORDS_TODAY,
+    mistakes: DASHBOARD_MISTAKES,
+    weakAreas: DASHBOARD_WEAK_AREAS,
+  })(page)
+  await settings({
+    'talkstack.inputMode': 'type',
+    'talkstack.micExplained': '1',
+    'talkstack.interviewSetup': JSON.stringify({
+      role: 'Java Backend Developer',
+      roundType: 'TECHNICAL',
+      difficulty: 'JUNIOR',
+      mode: 'PRACTICE',
+      questionCount: 3,
+    }),
+  })(page)
+  await page.addInitScript(installFakeSpeech, 300)
+  if (recognition) await page.addInitScript(installPhraseRecognition, recognition)
+  await fakeInterviewApi(page).install()
+}
+
+async function startInterview(page: Page) {
+  await page.getByRole('button', { name: 'Start interview' }).click()
+  await expect(page.getByText('Question 1 of 3')).toBeVisible()
+}
+
+async function answerInterview(page: Page, text: string) {
+  await page.getByRole('textbox', { name: 'Your answer' }).fill(text)
+  await page.getByRole('button', { name: 'Submit answer' }).click()
+}
+
 const SHOTS: Shot[] = [
   { name: 'landing', path: '/', fullPage: true },
   { name: 'register', path: '/register' },
@@ -403,6 +438,58 @@ const SHOTS: Shot[] = [
       await page.getByRole('button', { name: 'End', exact: true }).click()
       await page.getByRole('button', { name: 'End conversation' }).click()
       await expect(page.getByText('Conversation finished')).toBeVisible()
+      await page.waitForTimeout(800) // the streak chip springs in
+    },
+  },
+  {
+    name: 'interview-setup',
+    path: '/app/interview',
+    fullPage: true,
+    setup: inInterview(),
+    arrange: (page) =>
+      expect(page.getByRole('region', { name: 'Past interviews' }).getByRole('link').first()).toBeVisible(),
+  },
+  {
+    name: 'interview-question-recording',
+    path: '/app/interview',
+    setup: inInterview({
+      final: 'A HashMap keeps key-value pairs in buckets by the hash of the key,',
+      interim: 'so a lookup is usually constant time',
+    }),
+    arrange: async (page) => {
+      await startInterview(page)
+      await page.getByRole('button', { name: 'Speak instead' }).click()
+      await page.getByRole('button', { name: 'Start recording' }).click()
+      await expect(page.getByText('so a lookup is usually')).toBeVisible()
+    },
+  },
+  {
+    name: 'interview-feedback',
+    path: '/app/interview',
+    fullPage: true,
+    setup: inInterview(),
+    arrange: async (page) => {
+      await startInterview(page)
+      await answerInterview(page, 'HashMap are a key value store, um, it is fast for lookups.')
+      await expect(page.getByRole('heading', { name: 'Feedback on your answer' })).toBeVisible()
+      await page.getByRole('button', { name: 'Stronger answer' }).click()
+    },
+  },
+  {
+    name: 'interview-results',
+    path: '/app/interview',
+    fullPage: true,
+    setup: inInterview(),
+    arrange: async (page) => {
+      await startInterview(page)
+      await answerInterview(page, 'HashMap are a key value store, um, it is fast for lookups.')
+      await page.getByRole('button', { name: 'Answer the follow-up' }).click()
+      await answerInterview(page, 'Two threads can corrupt it, so I would use a ConcurrentHashMap.')
+      await page.getByRole('button', { name: 'Next question' }).click()
+      await answerInterview(page, 'Constructor injection, because the dependencies can be final.')
+      await page.getByRole('button', { name: 'Next question' }).click()
+      await answerInterview(page, 'I return 404 for a missing resource and 400 for a bad request.')
+      await expect(page.getByText('Interview complete')).toBeVisible()
       await page.waitForTimeout(800) // the streak chip springs in
     },
   },
