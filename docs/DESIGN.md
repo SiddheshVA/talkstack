@@ -26,13 +26,13 @@ Use the Tailwind class, never a raw hex value in components.
 | Captions | `text-subtle-foreground` | `#6B6F77` | `#8B9099` | Hints, placeholders, timestamps |
 | Speaking / mic | `bg-coral`, `text-coral-strong` | `#FF5A36` / `#C2381A` | `#FF6A47` / `#FF8466` | The user is speaking, mic buttons |
 | Success / coach | `bg-teal`, `text-teal-strong` | `#0F9D8A` / `#0B7A6B` | `#2BC4AE` / `#4FD3BF` | Correct answers, the AI speaking |
-| Streak | `bg-amber`, `text-amber-strong` | `#F59E0B` / `#A15C07` | `#F7B84A` / `#F7C46A` | Streaks only |
+| Streak | `bg-amber`, `text-amber-strong` | `#F59E0B` / `#A15C07` | `#F7B84A` / `#F7C46A` | Streaks, and filler-word notes |
 | Error | `text-danger`, `bg-danger-soft` | `#C0362C` | `#FF7A70` | Errors, destructive actions |
 | Info | `text-info`, `bg-info-soft` | `#2F5FB3` | `#8FB3F2` | Neutral notices |
 
 Each brand colour has three steps: the fill (`coral`), a text shade (`coral-strong`) and a tint (`coral-soft`).
 
-**Meaning is fixed:** coral = *you* are speaking; teal = success or the *coach* is speaking; amber = streak.
+**Meaning is fixed:** coral = *you* are speaking; teal = success or the *coach* is speaking; amber = streak, plus the small filler-word notes in a conversation (a gentle nudge, never an error).
 
 ### Buttons: coral for speaking, ink for everything else
 
