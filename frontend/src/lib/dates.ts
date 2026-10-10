@@ -50,3 +50,10 @@ export function relativeDay(value: string, today = todayInAppZone()) {
   if (day === addDays(today, -1)) return 'Yesterday'
   return formatDate(day)
 }
+
+/** "8 min" (rounded), "< 1 min", or null when unknown. */
+export function formatDuration(seconds: number | null) {
+  if (seconds === null) return null
+  if (seconds < 60) return '< 1 min'
+  return `${Math.round(seconds / 60)} min`
+}

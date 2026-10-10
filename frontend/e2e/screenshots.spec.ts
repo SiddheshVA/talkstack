@@ -11,6 +11,12 @@ import {
   SUMMARY_B1,
   SUMMARY_NEW_B1,
 } from './mock-data'
+import {
+  fakeConversationApi,
+  installFakeRecognition as installPhraseRecognition,
+  installFakeSpeech,
+  SHOWCASE_SCRIPT,
+} from './fakes'
 import { API, json, mockApi, registerViaApi, signInAs } from './support'
 
 /*
@@ -31,6 +37,8 @@ interface Shot {
   fullPage?: boolean
   /** "load" for screens that keep a request open on purpose (networkidle would never come). */
   waitUntil?: 'load' | 'networkidle'
+  /** Only these widths (e.g. a phone-only drawer). */
+  widths?: number[]
   /** Runs before navigation: mocks, tokens, settings. */
   setup?: (page: Page) => Promise<void>
   /** Runs after navigation: brings the screen into the state to capture. */
@@ -166,6 +174,48 @@ async function practiseCatchUp(page: Page, sentence: string, expected: string) {
   await page.waitForTimeout(700) // the success tick springs in
 }
 
+/** A B1 user in a conversation with the showcase script; the coach "speaks" for `speakMs`. */
+const inConversation =
+  (speakMs: number, recognition?: { final: string; interim?: string }) => async (page: Page) => {
+    await asB1User({
+      summary: SUMMARY_B1,
+      words: {
+        ...DAILY_WORDS_TODAY,
+        words: DAILY_WORDS_TODAY.words.map((w, i) => (i < 3 ? w : { ...w, status: 'PENDING' })),
+      },
+      mistakes: DASHBOARD_MISTAKES,
+      weakAreas: DASHBOARD_WEAK_AREAS,
+    })(page)
+    await settings({
+      'talkstack.inputMode': 'type',
+      'talkstack.micExplained': '1',
+      'talkstack.readAloud': '1',
+      'talkstack.autoSend': '1',
+    })(page)
+    await page.addInitScript(installFakeSpeech, speakMs)
+    if (recognition) await page.addInitScript(installPhraseRecognition, recognition)
+    await fakeConversationApi(page, { script: SHOWCASE_SCRIPT })
+  }
+
+/** Starts the conversation and types two turns. */
+async function twoTurns(page: Page) {
+  await page.getByRole('button', { name: 'Start talking' }).click()
+  await expect(page.getByText('Turn 1 of 30')).toBeVisible()
+  const say = async (text: string, turnAfter: number) => {
+    await page.getByRole('textbox', { name: 'Your message' }).fill(text)
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByText(`Turn ${turnAfter} of 30`)).toBeVisible()
+  }
+  await say(
+    'Basically we does code review for every pull request, and two people give approve before merge.',
+    2,
+  )
+  await say(
+    'I look at the tests first, because if they are weak I can not trust the change. Then we catch up on it.',
+    3,
+  )
+}
+
 const SHOTS: Shot[] = [
   { name: 'landing', path: '/', fullPage: true },
   { name: 'register', path: '/register' },
@@ -297,6 +347,61 @@ const SHOTS: Shot[] = [
     setup: onDailyWords(),
     arrange: (page) => expect(page.getByText('roll back', { exact: true })).toBeVisible(),
   },
+  {
+    name: 'conversation-start',
+    path: '/app/conversation',
+    fullPage: true,
+    setup: inConversation(300),
+    arrange: (page) => expect(page.getByText('Try to use these today')).toBeVisible(),
+  },
+  {
+    name: 'conversation-ai-speaking',
+    path: '/app/conversation',
+    setup: inConversation(1_000_000_000),
+    arrange: async (page) => {
+      await twoTurns(page)
+      await expect(page.locator('p', { hasText: 'Coach is speaking' }).first()).toBeVisible()
+    },
+  },
+  {
+    name: 'conversation-recording',
+    path: '/app/conversation',
+    setup: inConversation(300, {
+      final: 'Usually I leave a comment and ask a question,',
+      interim: 'and if we still disagree we talk on a quick call',
+    }),
+    arrange: async (page) => {
+      await twoTurns(page)
+      await expect(page.locator('p', { hasText: 'Your turn' }).first()).toBeVisible()
+      await page.getByRole('button', { name: 'Speak instead' }).click()
+      await page.getByRole('button', { name: 'Start recording' }).click()
+      await expect(page.getByText('and if we still disagree')).toBeVisible()
+    },
+  },
+  {
+    name: 'conversation-corrections-drawer',
+    path: '/app/conversation',
+    widths: [390],
+    setup: inConversation(300),
+    arrange: async (page) => {
+      await twoTurns(page)
+      await page.getByRole('button', { name: /Corrections \(\d+\)/ }).click()
+      await expect(page.getByRole('dialog', { name: 'Corrections' })).toBeVisible()
+    },
+  },
+  {
+    name: 'conversation-summary',
+    path: '/app/conversation',
+    fullPage: true,
+    setup: inConversation(300),
+    arrange: async (page) => {
+      await twoTurns(page)
+      await page.getByRole('button', { name: 'End', exact: true }).click()
+      await page.getByRole('button', { name: 'End conversation' }).click()
+      await expect(page.getByText('Conversation finished')).toBeVisible()
+      await page.waitForTimeout(800) // the streak chip springs in
+    },
+  },
   { name: 'voice-orb', path: '/dev/orb', fullPage: true },
 ]
 
@@ -328,6 +433,7 @@ for (const theme of THEMES) {
       test.use({ viewport: size, colorScheme: theme })
       for (const shot of SHOTS) {
         if (only && !only.split(',').includes(shot.name)) continue
+        if (shot.widths && !shot.widths.includes(size.width)) continue
         test(shot.name, async ({ page }) => {
           await shot.setup?.(page)
           await page.goto(shot.path, { waitUntil: shot.waitUntil ?? 'networkidle' })

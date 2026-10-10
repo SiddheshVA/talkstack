@@ -69,7 +69,14 @@ const router = createBrowserRouter([
                   {
                     path: 'conversation',
                     lazy: async () => ({
-                      Component: (await import('@/pages/app/placeholder-pages')).ConversationPage,
+                      Component: (await import('@/pages/app/conversation-page')).ConversationPage,
+                    }),
+                  },
+                  {
+                    path: 'conversation/:sessionId',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/app/conversation-detail-page'))
+                        .ConversationDetailPage,
                     }),
                   },
                   {

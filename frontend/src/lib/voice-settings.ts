@@ -91,3 +91,18 @@ export function setReadAloud(on: boolean) {
 export function useReadAloud() {
   return useSyncExternalStore(subscribe, getReadAloud, () => true)
 }
+
+/** Send a spoken message as soon as the recording stops (on by default); off = review and edit first. */
+const AUTO_SEND_KEY = 'talkstack.autoSend'
+
+export function getAutoSend() {
+  return (read(AUTO_SEND_KEY) ?? memory.get(AUTO_SEND_KEY)) !== '0'
+}
+
+export function setAutoSend(on: boolean) {
+  write(AUTO_SEND_KEY, on ? '1' : '0')
+}
+
+export function useAutoSend() {
+  return useSyncExternalStore(subscribe, getAutoSend, () => true)
+}

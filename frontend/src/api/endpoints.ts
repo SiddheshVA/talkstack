@@ -1,6 +1,11 @@
 import { request } from './client'
 import type {
   AuthResponse,
+  ConversationDetail,
+  ConversationEnd,
+  ConversationPage,
+  ConversationStart,
+  ConversationTurn,
   DailyWordsPage,
   DailyWordsToday,
   DashboardMistakes,
@@ -45,6 +50,21 @@ export const levelTestApi = {
     request<LevelTestResult>(`/api/level-test/${sessionId}/submit`, { method: 'POST', body }),
   history: (signal?: AbortSignal) =>
     request<LevelAssessment[]>('/api/level-test/history', withSignal(signal)),
+}
+
+export const conversationApi = {
+  /** One AI call (the opening message). Without a topic the server picks one for the user's level. */
+  start: (topic?: string) =>
+    request<ConversationStart>('/api/conversations/start', { method: 'POST', body: topic ? { topic } : {} }),
+  /** One AI call: the reply plus up to 5 corrections. speakingSeconds only for voice input (1-600). */
+  send: (id: number, body: { text: string; speakingSeconds?: number }) =>
+    request<ConversationTurn>(`/api/conversations/${id}/messages`, { method: 'POST', body }),
+  /** Scores the conversation (one AI call) if the user wrote anything; otherwise just closes it. */
+  end: (id: number) => request<ConversationEnd>(`/api/conversations/${id}/end`, { method: 'POST' }),
+  get: (id: number, signal?: AbortSignal) =>
+    request<ConversationDetail>(`/api/conversations/${id}`, withSignal(signal)),
+  list: (page: number, size: number, signal?: AbortSignal) =>
+    request<ConversationPage>('/api/conversations', { query: { page, size }, ...withSignal(signal) }),
 }
 
 export const dailyWordsApi = {

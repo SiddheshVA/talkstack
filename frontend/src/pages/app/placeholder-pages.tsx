@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { BriefcaseBusiness, MessagesSquare, NotebookPen } from 'lucide-react'
+import { BriefcaseBusiness, NotebookPen } from 'lucide-react'
 import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -43,23 +43,6 @@ function Placeholder({ title, description, icon, emptyTitle, emptyText, preview 
         }
       />
     </>
-  )
-}
-
-export function ConversationPage() {
-  return (
-    <Placeholder
-      title="Conversation"
-      description="Talk through stand-ups, small talk and code reviews with a patient coach who corrects you gently."
-      icon={MessagesSquare}
-      emptyTitle="No conversations yet"
-      emptyText="Your practice conversations, their corrections and scores will be listed here."
-      preview={[
-        'Pick a topic or let the coach choose',
-        'Up to five gentle corrections per reply',
-        'Fluency, grammar and vocabulary scores at the end',
-      ]}
-    />
   )
 }
 
