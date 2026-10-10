@@ -249,3 +249,203 @@ export function installFakeRecognition(phrases: { final: string; interim?: strin
   Object.defineProperty(window, 'webkitSpeechRecognition', { value: FakeRecognition, configurable: true })
   Object.defineProperty(window, 'SpeechRecognition', { value: FakeRecognition, configurable: true })
 }
+
+export interface FakeInterviewOptions {
+  /** Answer 503 to this answer once (1-based). */
+  busyOnAnswer?: number
+}
+
+/**
+ * A stateful interview API: the first answer gets a follow-up; then one main question per answer until the
+ * question count is reached. PRACTICE answers come back with an evaluation; MOCK only at the end.
+ */
+export function fakeInterviewApi(page: Page, options: FakeInterviewOptions = {}) {
+  let setup = {
+    role: 'Java Backend Developer',
+    roundType: 'TECHNICAL',
+    difficulty: 'JUNIOR',
+    mode: 'PRACTICE',
+    questionCount: 3,
+  }
+  /** Bodies of POST /start, and the filters of each GET /api/interviews. */
+  const starts: Record<string, unknown>[] = []
+  const listQueries: { role: string | null; roundType: string | null }[] = []
+  const messages: { sender: 'AI' | 'USER'; text: string; createdAt: string }[] = []
+  const answers: {
+    question: string
+    isFollowUp: boolean
+    answer: string
+    evaluation: Record<string, unknown>
+  }[] = []
+  let mainAnswered = 0
+  let isFollowUp = false
+  let current = ''
+  let ended = false
+  let busyServed = false
+
+  const evaluation = (n: number) => ({
+    contentScore: n === 1 ? 4 : 7,
+    contentFeedback: n === 1 ? 'You named the idea but not how it works.' : 'Correct and well organised.',
+    communicationFeedback: 'Clear and calm. Use shorter sentences.',
+    improvedAnswer: `Stronger answer ${n}: start with the definition, then give an example from your project.`,
+  })
+
+  const session = () => ({
+    sessionId: 700,
+    ...setup,
+    mainQuestionsAnswered: mainAnswered,
+    ended,
+    startedAt: '2026-10-10T11:00:00',
+    endedAt: ended ? '2026-10-10T11:12:00' : null,
+    durationSeconds: ended ? 720 : null,
+    contentScore: ended ? 64 : null,
+    fluencyScore: ended ? 60 : null,
+    grammarScore: ended ? 55 : null,
+    vocabularyScore: ended ? 62 : null,
+    summary: ended ? 'You explain concepts clearly. Add concrete examples to show depth.' : null,
+    strengths: ended ? ['Clear explanations'] : [],
+    weaknesses: ended ? ['Concrete examples'] : [],
+    improvementTips: ended
+      ? ['Lead with a one-line answer', 'Add one example from your work', 'Pause instead of “um”']
+      : [],
+    fillerWordCount: ended ? 2 : null,
+    wordsPerMinute: null,
+  })
+
+  const corrections = [
+    {
+      type: 'GRAMMAR',
+      originalText: 'HashMap are',
+      correctedText: 'HashMap is',
+      explanation: '“HashMap” is singular.',
+    },
+  ]
+
+  return {
+    starts,
+    listQueries,
+    install: () =>
+      Promise.all([
+        mockApi(page, '/api/interviews/start', async (route) => {
+          setup = { ...setup, ...(route.request().postDataJSON() as typeof setup) }
+          starts.push(route.request().postDataJSON() as Record<string, unknown>)
+          current = 'Question 1: What is a HashMap?'
+          messages.push({ sender: 'AI', text: 'Welcome to the interview.', createdAt: '2026-10-10T11:00:00' })
+          messages.push({ sender: 'AI', text: current, createdAt: '2026-10-10T11:00:00' })
+          await route.fulfill(
+            json(201, {
+              sessionId: 700,
+              ...setup,
+              greeting: 'Welcome to the interview.',
+              firstQuestion: current,
+            }),
+          )
+        }),
+        mockApi(page, '/api/interviews/700/answers', async (route) => {
+          const n = answers.length + 1
+          if (options.busyOnAnswer === n && !busyServed) {
+            busyServed = true
+            await route.fulfill(json(503, { status: 503, message: 'The coach is busy right now.' }))
+            return
+          }
+          const { text } = route.request().postDataJSON() as { text: string }
+          const wasFollowUp = isFollowUp
+          answers.push({
+            question: current,
+            isFollowUp: wasFollowUp,
+            answer: text,
+            evaluation: evaluation(n),
+          })
+          messages.push({ sender: 'USER', text, createdAt: '2026-10-10T11:01:00' })
+          if (n === 1) {
+            mainAnswered = 1
+            isFollowUp = true
+            current = 'Follow-up: what happens when two threads write to it?'
+          } else {
+            if (!wasFollowUp) mainAnswered++
+            isFollowUp = false
+            current =
+              mainAnswered >= setup.questionCount
+                ? 'Thank you, that’s all from me.'
+                : `Question ${mainAnswered + 1}: next topic?`
+          }
+          const complete = mainAnswered >= setup.questionCount
+          messages.push({ sender: 'AI', text: current, createdAt: '2026-10-10T11:01:05' })
+          const practice = setup.mode === 'PRACTICE'
+          await route.fulfill(
+            json(200, {
+              nextQuestion: current,
+              isFollowUp: isFollowUp && !complete,
+              interviewComplete: complete,
+              mainQuestionsAnswered: mainAnswered,
+              questionCount: setup.questionCount,
+              ...(practice
+                ? {
+                    evaluation: evaluation(n),
+                    corrections: n === 1 ? corrections : [],
+                    fillerWords: n === 1 ? ['um'] : [],
+                    dailyWordsUsed: [],
+                  }
+                : {}),
+            }),
+          )
+        }),
+        mockApi(page, '/api/interviews/700/end', async (route) => {
+          ended = true
+          await route.fulfill(json(200, { session: session(), answers, corrections, currentStreak: 7 }))
+        }),
+        mockApi(page, '/api/interviews/700', (route) => {
+          const reveal = ended || setup.mode === 'PRACTICE'
+          return route.fulfill(
+            json(200, { session: session(), messages, ...(reveal ? { answers, corrections } : {}) }),
+          )
+        }),
+        mockApi(page, '/api/interviews', (route) => {
+          const params = new URL(route.request().url()).searchParams
+          listQueries.push({ role: params.get('role'), roundType: params.get('roundType') })
+          const all = [
+            {
+              sessionId: 701,
+              role: 'Java Backend Developer',
+              roundType: 'TECHNICAL',
+              difficulty: 'JUNIOR',
+              mode: 'PRACTICE',
+              ended: true,
+              startedAt: '2026-10-09T18:00:00',
+              contentScore: 64,
+              fluencyScore: 60,
+              grammarScore: 55,
+              vocabularyScore: 62,
+            },
+            {
+              sessionId: 702,
+              role: 'Frontend Developer',
+              roundType: 'HR',
+              difficulty: 'FRESHER',
+              mode: 'MOCK',
+              ended: true,
+              startedAt: '2026-10-08T10:00:00',
+              contentScore: 71,
+              fluencyScore: 66,
+              grammarScore: 60,
+              vocabularyScore: 64,
+            },
+          ]
+          const content = all.filter(
+            (i) =>
+              (!params.get('role') || i.role === params.get('role')) &&
+              (!params.get('roundType') || i.roundType === params.get('roundType')),
+          )
+          return route.fulfill(
+            json(200, {
+              content,
+              page: 0,
+              size: 10,
+              totalElements: content.length,
+              totalPages: content.length ? 1 : 0,
+            }),
+          )
+        }),
+      ]),
+  }
+}

@@ -82,7 +82,13 @@ const router = createBrowserRouter([
                   {
                     path: 'interview',
                     lazy: async () => ({
-                      Component: (await import('@/pages/app/placeholder-pages')).InterviewPage,
+                      Component: (await import('@/pages/app/interview-page')).InterviewPage,
+                    }),
+                  },
+                  {
+                    path: 'interview/:sessionId',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/app/interview-detail-page')).InterviewDetailPage,
                     }),
                   },
                   {

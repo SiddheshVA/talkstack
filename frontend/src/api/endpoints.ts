@@ -12,6 +12,13 @@ import type {
   DashboardMistakes,
   DashboardSummary,
   DashboardWeakAreas,
+  InterviewAnswer,
+  InterviewDetail,
+  InterviewEnd,
+  InterviewPage,
+  InterviewStart,
+  InterviewStartRequest,
+  RoundType,
   LevelAssessment,
   LevelTestResult,
   LevelTestStart,
@@ -69,6 +76,23 @@ export const conversationApi = {
     request<ConversationDetail>(`/api/conversations/${id}`, withSignal(signal)),
   list: (page: number, size: number, signal?: AbortSignal) =>
     request<ConversationPage>('/api/conversations', { query: { page, size }, ...withSignal(signal) }),
+}
+
+export const interviewApi = {
+  /** One AI call: the greeting and the first question. */
+  start: (body: InterviewStartRequest) =>
+    request<InterviewStart>('/api/interviews/start', { method: 'POST', body }),
+  /** One AI call: the next question (a follow-up or the next main one); PRACTICE also gets the evaluation. */
+  answer: (id: number, body: { text: string; speakingSeconds?: number }) =>
+    request<InterviewAnswer>(`/api/interviews/${id}/answers`, { method: 'POST', body }),
+  /** Scores the interview (one AI call) if anything was answered; returns every answer with its evaluation. */
+  end: (id: number) => request<InterviewEnd>(`/api/interviews/${id}/end`, { method: 'POST' }),
+  get: (id: number, signal?: AbortSignal) =>
+    request<InterviewDetail>(`/api/interviews/${id}`, withSignal(signal)),
+  list: (
+    params: { role?: string | undefined; roundType?: RoundType | undefined; page: number; size: number },
+    signal?: AbortSignal,
+  ) => request<InterviewPage>('/api/interviews', { query: params, ...withSignal(signal) }),
 }
 
 export const dailyWordsApi = {

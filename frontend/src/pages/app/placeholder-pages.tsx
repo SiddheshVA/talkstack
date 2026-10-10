@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { BriefcaseBusiness, NotebookPen } from 'lucide-react'
+import { NotebookPen } from 'lucide-react'
 import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -43,23 +43,6 @@ function Placeholder({ title, description, icon, emptyTitle, emptyText, preview 
         }
       />
     </>
-  )
-}
-
-export function InterviewPage() {
-  return (
-    <Placeholder
-      title="Interview"
-      description="HR, technical and project rounds for fresher, junior and mid-level roles, in practice or mock mode."
-      icon={BriefcaseBusiness}
-      emptyTitle="No interviews yet"
-      emptyText="Each answer gets a content score, language feedback and a better version to learn from."
-      preview={[
-        'Six software engineering roles',
-        'Follow-up questions like a real interviewer',
-        'Mock mode keeps the scores for the end',
-      ]}
-    />
   )
 }
 

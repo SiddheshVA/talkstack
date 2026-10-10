@@ -5,9 +5,6 @@ import type { ChatMessage, TurnNotes } from './conversation-machine'
 import { CorrectionsPanel } from './corrections-panel'
 import { Transcript } from '@/features/practice/transcript'
 
-// jsdom has no scrollIntoView
-Element.prototype.scrollIntoView = vi.fn()
-
 const messages: ChatMessage[] = [
   { id: 'ai-0', sender: 'AI', text: 'How do code reviews work in your team?' },
   { id: 'u1', sender: 'USER', text: 'We does code reviews daily.', turn: 1 },

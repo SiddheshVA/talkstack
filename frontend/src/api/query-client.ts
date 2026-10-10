@@ -24,5 +24,8 @@ export const queryKeys = {
   levelTestHistory: ['level-test', 'history'] as const,
   conversations: (page: number) => ['conversations', 'list', page] as const,
   conversationTopics: (level: string | null) => ['conversations', 'topics', level] as const,
+  interviews: (role: string, roundType: string, page: number) =>
+    ['interviews', 'list', role, roundType, page] as const,
+  interview: (id: number) => ['interviews', 'detail', id] as const,
   conversation: (id: number) => ['conversations', 'detail', id] as const,
 }
