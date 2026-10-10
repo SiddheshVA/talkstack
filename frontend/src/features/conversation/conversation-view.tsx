@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AlertCircle, ListChecks, Settings2, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,9 +18,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { VoiceOrb, type VoiceOrbState } from '@/components/shared/voice-orb'
-import { cn } from '@/lib/utils'
 import { setAutoSend, setReadAloud, useAutoSend, useReadAloud } from '@/lib/voice-settings'
-import { Composer } from './composer'
+import { Composer } from '@/features/practice/composer'
+import { Elapsed } from '@/features/practice/elapsed'
+import { Transcript } from '@/features/practice/transcript'
 import {
   countCorrections,
   turnsUsed,
@@ -28,8 +29,7 @@ import {
   type ConversationState,
 } from './conversation-machine'
 import { CorrectionsPanel } from './corrections-panel'
-import { MAX_USER_MESSAGES } from './topics'
-import { Transcript } from './transcript'
+import { MAX_MESSAGE, MAX_USER_MESSAGES } from './topics'
 
 interface ConversationViewProps {
   state: ConversationState
@@ -243,6 +243,7 @@ export function ConversationView({
           onRecordStop={recordStop}
           onSend={onSend}
           disabled={state.messagesLeft <= 0}
+          maxLength={MAX_MESSAGE}
         />
       </section>
 
@@ -301,23 +302,5 @@ export function ConversationView({
         </DialogContent>
       </Dialog>
     </div>
-  )
-}
-
-/** mm:ss since `since`, updated every second. */
-function Elapsed({ since }: { since: number }) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
-  const total = Math.max(0, Math.floor((now - since) / 1000))
-  const minutes = Math.floor(total / 60)
-  const seconds = String(total % 60).padStart(2, '0')
-  return (
-    <span className={cn(minutes >= 30 && 'text-coral-strong')}>
-      <span className="sr-only">Time: </span>
-      {minutes}:{seconds}
-    </span>
   )
 }

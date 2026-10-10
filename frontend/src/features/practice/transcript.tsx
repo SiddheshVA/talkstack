@@ -1,24 +1,27 @@
 import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
-import { markCorrections, type ChatMessage, type TurnNotes } from './conversation-machine'
+import { markCorrections, type ChatMessage, type TurnNotesBase } from './turn-core'
 
 interface TranscriptProps {
   messages: ChatMessage[]
-  turns: TurnNotes[]
+  turns: TurnNotesBase[]
   highlighted: string | null
   onSelectCorrection?: (key: string) => void
   /** Shows the coach's "thinking" bubble at the end. */
   thinking?: boolean
+  /** Who the AI is: "Coach" in a conversation, "Interviewer" in an interview. */
+  aiLabel?: string
   className?: string
 }
 
-/** The conversation so far. Corrected phrases in the user's messages are underlined and open their correction. */
+/** The session so far. Corrected phrases in the user's messages are underlined and open their correction. */
 export function Transcript({
   messages,
   turns,
   highlighted,
   onSelectCorrection,
   thinking = false,
+  aiLabel = 'Coach',
   className,
 }: TranscriptProps) {
   const end = useRef<HTMLDivElement>(null)
@@ -39,7 +42,14 @@ export function Transcript({
         const notes = message.turn !== undefined ? turns.find((t) => t.turn === message.turn) : undefined
         return message.sender === 'AI' ? (
           <div key={message.id} className="max-w-[88%] rounded-2xl rounded-tl-md bg-surface-muted px-4 py-3">
-            <span className="mb-1 block text-xs font-medium text-teal-strong">Coach</span>
+            <span className="mb-1 flex items-center gap-2 text-xs font-medium text-teal-strong">
+              {aiLabel}
+              {message.badge && (
+                <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] text-muted-foreground">
+                  {message.badge}
+                </span>
+              )}
+            </span>
             <p className="leading-relaxed">{message.text}</p>
           </div>
         ) : (
@@ -84,7 +94,7 @@ export function Transcript({
           className="flex w-fit items-center gap-2 rounded-2xl rounded-tl-md bg-surface-muted px-4 py-3"
           role="status"
         >
-          <span className="text-xs font-medium text-teal-strong">Coach</span>
+          <span className="text-xs font-medium text-teal-strong">{aiLabel}</span>
           <span className="flex gap-1" aria-hidden="true">
             {[0, 1, 2].map((i) => (
               <span

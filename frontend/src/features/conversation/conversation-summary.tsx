@@ -1,11 +1,10 @@
-import { motion } from 'framer-motion'
-import { ArrowRight, CheckCircle2, Flame, Mic, Quote, Target } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Mic, Quote } from 'lucide-react'
 import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CorrectionCard } from '@/components/shared/correction-card'
-import { ProgressRing } from '@/components/shared/progress-ring'
+import { PointsCard, ScoreRings, StreakChip } from '@/features/practice/result-parts'
 import { formatDuration } from '@/lib/dates'
 import type { SummaryData } from './use-conversation'
 
@@ -18,7 +17,6 @@ export function ConversationSummaryView({ data, onPractiseAgain }: ConversationS
   const { session, turns, streakBefore, streakAfter } = data
   const corrections = turns.flatMap((t) => t.corrections)
   const wordsUsed = [...new Set(turns.flatMap((t) => t.dailyWordsUsed))]
-  const streakChanged = streakAfter !== null && streakBefore !== null && streakAfter !== streakBefore
   const scores = [
     { label: 'Fluency', value: session.fluencyScore },
     { label: 'Grammar', value: session.grammarScore },
@@ -48,46 +46,10 @@ export function ConversationSummaryView({ data, onPractiseAgain }: ConversationS
               {session.topic}
             </h1>
           </div>
-          {streakAfter !== null && streakAfter > 0 && (
-            <motion.p
-              className="inline-flex w-fit items-center gap-2 rounded-full bg-amber-soft px-3.5 py-1.5 text-sm font-medium text-amber-strong"
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.3 }}
-            >
-              <Flame className="size-4" aria-hidden="true" />
-              {streakChanged ? (
-                <span>
-                  <span className="text-data">{streakBefore}</span> →{' '}
-                  <span className="text-data">{streakAfter}</span> days
-                </span>
-              ) : (
-                <span>
-                  <span className="text-data">{streakAfter}</span>-day streak
-                </span>
-              )}
-            </motion.p>
-          )}
+          <StreakChip before={streakBefore} after={streakAfter} />
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:max-w-lg sm:gap-6">
-          {scores.map((score) => (
-            <div key={score.label} className="flex flex-col items-center gap-2">
-              <ProgressRing
-                value={score.value ?? 0}
-                size={88}
-                strokeWidth={8}
-                tone="teal"
-                label={`${score.label} score`}
-              >
-                <span className="text-data text-xl font-semibold">
-                  {score.value === null ? '—' : Math.round(score.value)}
-                </span>
-              </ProgressRing>
-              <span className="text-sm font-medium">{score.label}</span>
-            </div>
-          ))}
-        </div>
+        <ScoreRings scores={scores} />
 
         <dl className="grid grid-cols-2 gap-x-8 gap-y-3 border-t border-border pt-5 sm:flex sm:flex-wrap">
           {facts.map((fact) => (
@@ -112,34 +74,18 @@ export function ConversationSummaryView({ data, onPractiseAgain }: ConversationS
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardTitle>What went well</CardTitle>
-          <ul className="flex flex-col gap-2.5 text-sm">
-            {session.strengths.length === 0 && (
-              <li className="text-muted-foreground">Keep talking: strengths show up in longer chats.</li>
-            )}
-            {session.strengths.map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-teal-strong" aria-hidden="true" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card>
-          <CardTitle>What to work on</CardTitle>
-          <ul className="flex flex-col gap-2.5 text-sm">
-            {session.weaknesses.length === 0 && (
-              <li className="text-muted-foreground">Nothing stood out. Nice work.</li>
-            )}
-            {session.weaknesses.map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
-                <Target className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <PointsCard
+          title="What went well"
+          items={session.strengths}
+          empty="Keep talking: strengths show up in longer chats."
+          tone="good"
+        />
+        <PointsCard
+          title="What to work on"
+          items={session.weaknesses}
+          empty="Nothing stood out. Nice work."
+          tone="work"
+        />
       </div>
 
       {wordsUsed.length > 0 && (

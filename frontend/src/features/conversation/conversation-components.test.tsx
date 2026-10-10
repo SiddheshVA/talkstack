@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { Composer } from './composer'
+import { Composer } from '@/features/practice/composer'
 import type { ChatMessage, TurnNotes } from './conversation-machine'
 import { CorrectionsPanel } from './corrections-panel'
-import { Transcript } from './transcript'
+import { Transcript } from '@/features/practice/transcript'
 
 // jsdom has no scrollIntoView
 Element.prototype.scrollIntoView = vi.fn()
@@ -88,7 +88,7 @@ describe('Composer (typing)', () => {
 
   it('explains the fallback and sends with Enter (Shift+Enter is a new line)', () => {
     const p = { ...props(), draft: 'We review every pull request.' }
-    render(<Composer {...p} />)
+    render(<Composer {...p} maxLength={1000} />)
     expect(screen.getByText(/Voice input isn’t available in this browser/)).toBeTruthy()
     const box = screen.getByRole('textbox', { name: 'Your message' })
     fireEvent.keyDown(box, { key: 'Enter', shiftKey: true })
@@ -99,10 +99,10 @@ describe('Composer (typing)', () => {
 
   it('does not send while a reply is on its way, or when the conversation is full', () => {
     const sending = { ...props(), phase: 'sending' as const, draft: 'Hello there' }
-    const { unmount } = render(<Composer {...sending} />)
+    const { unmount } = render(<Composer {...sending} maxLength={1000} />)
     expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true)
     unmount()
-    render(<Composer {...props()} draft="More" disabled />)
+    render(<Composer {...props()} draft="More" disabled maxLength={1000} />)
     expect(screen.getByPlaceholderText(/This conversation is full/)).toBeTruthy()
   })
 })

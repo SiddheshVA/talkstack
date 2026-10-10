@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/shared/empty-state'
 import { conversationReducer, initialState } from '@/features/conversation/conversation-machine'
 import { CorrectionsPanel } from '@/features/conversation/corrections-panel'
-import { Transcript } from '@/features/conversation/transcript'
+import { Transcript } from '@/features/practice/transcript'
 import { formatDate, formatDuration } from '@/lib/dates'
 
 /** A past conversation, read-only: transcript with its corrections, and the scores. */

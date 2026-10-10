@@ -13,11 +13,12 @@ import {
   useSpeechLang,
   wasMicExplained,
 } from '@/lib/voice-settings'
-import type { Phase } from './conversation-machine'
-import { MAX_MESSAGE } from './topics'
+import type { CorePhase } from './turn-core'
 
 interface ComposerProps {
-  phase: Phase
+  phase: CorePhase
+  /** The API's limit for one message. */
+  maxLength: number
   draft: string
   onDraftChange: (text: string) => void
   /** The page stops the coach's voice and moves to "recording". */
@@ -47,6 +48,7 @@ export function Composer({
   onRecordStop,
   onSend,
   disabled = false,
+  maxLength,
 }: ComposerProps) {
   const lang = useSpeechLang()
   const preferredMode = useInputMode()
@@ -144,10 +146,10 @@ export function Composer({
     }
   }
 
-  const tooLong = draft.trim().length > MAX_MESSAGE
-  const counter = draft.length > MAX_MESSAGE * 0.8 && (
+  const tooLong = draft.trim().length > maxLength
+  const counter = draft.length > maxLength * 0.8 && (
     <span className={cn('text-data text-xs', tooLong ? 'text-danger' : 'text-subtle-foreground')}>
-      {draft.trim().length} / {MAX_MESSAGE}
+      {draft.trim().length} / {maxLength}
     </span>
   )
 

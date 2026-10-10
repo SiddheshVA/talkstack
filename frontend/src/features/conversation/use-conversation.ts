@@ -14,12 +14,12 @@ import {
   type TurnNotes,
 } from './conversation-machine'
 import {
-  clearConversation,
-  loadConversation,
+  clearSession,
+  loadSession,
   parseApiDateTime,
-  saveConversation,
-  type StoredConversation,
-} from './session-store'
+  saveSession,
+  type StoredSession,
+} from '@/features/practice/session-store'
 
 export interface SummaryData {
   session: ConversationSummary
@@ -65,7 +65,7 @@ export function useConversation(user: User) {
   const speakOn = voiceOn && tts.supported
 
   const [state, dispatch] = useReducer(conversationReducer, initialState(0, ''))
-  const [stored, setStored] = useState<StoredConversation | null>(() => loadConversation(user.id))
+  const [stored, setStored] = useState<StoredSession | null>(() => loadSession('conversation', user.id))
   const [screen, setScreen] = useState<Screen>(() => (stored ? { kind: 'restoring' } : { kind: 'start' }))
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -73,7 +73,7 @@ export function useConversation(user: User) {
   const speak = useCallback((text: string) => tts.speak(text, () => dispatch({ type: 'speechEnded' })), [tts])
 
   const forget = useCallback(() => {
-    clearConversation(user.id)
+    clearSession('conversation', user.id)
     setStored(null)
   }, [user.id])
 
@@ -145,7 +145,7 @@ export function useConversation(user: User) {
         const streakBefore =
           queryClient.getQueryData<DashboardSummary>(queryKeys.dashboardSummary)?.streak.displayStreak ?? null
         const value = { sessionId: started.sessionId, startedAt: Date.now(), streakBefore }
-        saveConversation(user.id, value)
+        saveSession('conversation', user.id, value)
         setStored(value)
         dispatch({
           type: 'started',
